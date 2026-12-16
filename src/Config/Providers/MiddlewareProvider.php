@@ -171,15 +171,16 @@ final class MiddlewareProvider extends AbstractServiceProvider
                 $directives = [];
                 foreach ($rawDirectives as $key => $value) {
                     $hyphenKey = str_replace('_', '-', $key);
-                    $directives[$hyphenKey] = is_array($value) ? implode(' ', $value) : (string) $value;
+                    $directive = is_array($value) ? implode(' ', $value) : (string) $value;
+                    $directives[$hyphenKey] = preg_replace('/(?<!\S)\{nonce\}(?!\S)/', "'nonce-{nonce}'", $directive) ?? $directive;
                 }
 
                 // Fallback to secure defaults if config is empty
                 if ($directives === []) {
                     $directives = [
                         'default-src'     => "'self'",
-                        'script-src'      => "'self' {nonce} 'strict-dynamic'",
-                        'style-src'       => "'self' {nonce}",
+                        'script-src'      => "'self' 'nonce-{nonce}' 'strict-dynamic'",
+                        'style-src'       => "'self' 'nonce-{nonce}'",
                         'img-src'         => "'self' data:",
                         'font-src'        => "'self'",
                         'object-src'      => "'none'",
@@ -191,7 +192,8 @@ final class MiddlewareProvider extends AbstractServiceProvider
 
                 return new CspMiddleware(
                     directives: $directives,
-                    reportOnly: $mlc->getBool('security.csp.report_only', true) ?? true,
+                    reportOnly: $mlc->getString('app.env', 'production') !== 'production'
+                        && ($mlc->getBool('security.csp.report_only', true) ?? true),
                 );
             },
 
@@ -241,6 +243,9 @@ final class MiddlewareProvider extends AbstractServiceProvider
                 $stack = [];
 
                 foreach ($ids as $middlewareClass) {
+                    if ($middlewareClass === CspMiddleware::class && $mlc->getBool('security.csp.enabled', true) === false) {
+                        continue;
+                    }
                     if ($c->has($middlewareClass)) {
                         $stack[] = $c->get($middlewareClass);
                     }
