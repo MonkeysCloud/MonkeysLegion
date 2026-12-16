@@ -1,0 +1,45 @@
+name: CI
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd 'redis-cli ping' --health-interval 5s --health-retries 10
+    env:
+      ML_AUTH_TEST_REDIS_PORT: '6379'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: redis, pdo_sqlite
+          tools: phpstan
+      - run: composer install --no-interaction --prefer-dist --no-scripts
+      - run: git ls-files -z -- '*.php' | xargs -0 -n 1 php -l
+      - name: PHPUnit
+        run: |
+          if [ -f phpunit.dist.xml ]; then
+            vendor/bin/phpunit -c phpunit.dist.xml
+          elif [ -f phpunit.xml ] || [ -f phpunit.xml.dist ]; then
+            vendor/bin/phpunit
+          elif [ -f tests/bootstrap.php ]; then
+            vendor/bin/phpunit --bootstrap tests/bootstrap.php tests
+          else
+            vendor/bin/phpunit --bootstrap vendor/autoload.php tests
+          fi
+      - name: PHPStan
+        if: ${{ !cancelled() }}
+        run: |
+          if [ -x vendor/bin/phpstan ]; then
+            vendor/bin/phpstan analyse src --level=9 --memory-limit=1G
+          else
+            phpstan analyse src --level=9 --memory-limit=1G
+          fi

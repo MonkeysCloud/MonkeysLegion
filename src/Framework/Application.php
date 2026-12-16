@@ -6,6 +6,8 @@ namespace MonkeysLegion\Framework;
 
 use MonkeysLegion\Config\AppConfig;
 use MonkeysLegion\Config\ConfigLoader;
+use MonkeysLegion\Config\Providers\AuthProvider;
+use MonkeysLegion\Env\Repositories\NativeEnvRepository;
 use MonkeysLegion\DI\Container;
 use MonkeysLegion\DI\ContainerBuilder;
 use MonkeysLegion\DI\CompiledContainerCache;
@@ -109,6 +111,10 @@ final class Application
 
         // ── Load MLC configuration ───────────────────────────────────
         $mlcConfig = ConfigLoader::loadMlc($this->basePath . '/config');
+        AuthProvider::validateJwtConfiguration(
+            $mlcConfig,
+            (new NativeEnvRepository())->get('APP_ENV', 'production') ?? 'production',
+        );
 
         // ── Base definitions (always present, cached or not) ─────────
         $baseDefinitions = [

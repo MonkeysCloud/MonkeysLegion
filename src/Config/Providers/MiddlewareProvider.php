@@ -108,7 +108,7 @@ final class MiddlewareProvider extends AbstractServiceProvider
                 $mlc = $c->get(MlcConfig::class);
 
                 return new TrustedProxyMiddleware(
-                    trustedProxies: $mlc->getArray('security.trusted_proxies', ['127.0.0.1', '::1']) ?? [],
+                    trustedProxies: $mlc->getArray('security.trusted_proxies', []) ?? [],
                 );
             },
 
@@ -118,7 +118,7 @@ final class MiddlewareProvider extends AbstractServiceProvider
                 $mlc = $c->get(MlcConfig::class);
 
                 return new CorsMiddleware(
-                    allowedOrigins: $mlc->getArray('cors.allow_origin', ['*']) ?? ['*'],
+                    allowedOrigins: $mlc->getArray('cors.allow_origin', []) ?? [],
                     allowedMethods: $mlc->getArray('cors.allow_methods', ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) ?? [],
                     allowedHeaders: $mlc->getArray('cors.allow_headers', ['Content-Type', 'Authorization', 'X-Request-Id', 'Accept']) ?? [],
                     exposedHeaders: $mlc->getArray('cors.expose_headers', []) ?? [],

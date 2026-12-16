@@ -37,8 +37,12 @@ final class QueueProvider extends AbstractServiceProvider
                 /** @var MlcConfig $mlc */
                 $mlc = $c->get(MlcConfig::class);
 
+                $config = $mlc->getArray('queue', []) ?? [];
+                $config['app_key'] ??= (new \MonkeysLegion\Env\Repositories\NativeEnvRepository())->get('APP_KEY', null)
+                    ?? $mlc->getString('app.key');
+
                 return new QueueFactory(
-                    config: $mlc->getArray('queue', []) ?? [],
+                    config: $config,
                     dbConnectionManager: $c->get(ConnectionManagerInterface::class),
                 );
             },
