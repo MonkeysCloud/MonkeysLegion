@@ -19,6 +19,7 @@ use MonkeysLegion\Http\Middleware\RequestIdMiddleware;
 use MonkeysLegion\Http\Middleware\SecurityHeadersMiddleware;
 use MonkeysLegion\Http\Middleware\SignedUrlMiddleware;
 use MonkeysLegion\Http\Middleware\TrustedProxyMiddleware;
+use MonkeysLegion\Http\Security\TrustedHeader;
 use MonkeysLegion\Framework\Middleware\MaintenanceModeMiddleware;
 use MonkeysLegion\Http\MiddlewareDispatcher;
 use MonkeysLegion\Mlc\Config as MlcConfig;
@@ -109,6 +110,7 @@ final class MiddlewareProvider extends AbstractServiceProvider
 
                 return new TrustedProxyMiddleware(
                     trustedProxies: $mlc->getArray('security.trusted_proxies', []) ?? [],
+                    trustedHeader: TrustedHeader::from($mlc->getString('security.trusted_proxy_header', 'none') ?? 'none'),
                 );
             },
 
@@ -177,7 +179,7 @@ final class MiddlewareProvider extends AbstractServiceProvider
                     $directives = [
                         'default-src'     => "'self'",
                         'script-src'      => "'self' {nonce} 'strict-dynamic'",
-                        'style-src'       => "'self' 'unsafe-inline' {nonce}",
+                        'style-src'       => "'self' {nonce}",
                         'img-src'         => "'self' data:",
                         'font-src'        => "'self'",
                         'object-src'      => "'none'",
@@ -189,7 +191,7 @@ final class MiddlewareProvider extends AbstractServiceProvider
 
                 return new CspMiddleware(
                     directives: $directives,
-                    reportOnly: $mlc->getBool('security.csp.report_only', false) ?? false,
+                    reportOnly: $mlc->getBool('security.csp.report_only', true) ?? true,
                 );
             },
 

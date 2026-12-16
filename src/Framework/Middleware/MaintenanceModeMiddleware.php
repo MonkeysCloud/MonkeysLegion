@@ -21,7 +21,7 @@ final class MaintenanceModeMiddleware implements MiddlewareInterface
     /**
      * @param string        $storagePath  Path to the maintenance flag file
      * @param array<string> $allowedIps   IPs that bypass maintenance mode
-     * @param string        $secret       Secret token for bypass (?secret=...)
+     * @param string        $secret       Secret token for bypass via X-Maintenance-Token
      */
     public function __construct(
         private readonly ResponseFactoryInterface $responseFactory,
@@ -40,10 +40,9 @@ final class MaintenanceModeMiddleware implements MiddlewareInterface
             return $handler->handle($request);
         }
 
-        // Allow bypass via secret token
-        $queryParams = $request->getQueryParams();
-
-        if ($this->secret !== '' && ($queryParams['secret'] ?? '') === $this->secret) {
+        // Never accept secrets in URL query parameters, which can end up in logs.
+        $token = $request->getHeaderLine('X-Maintenance-Token');
+        if ($this->secret !== '' && $token !== '' && hash_equals($this->secret, $token)) {
             return $handler->handle($request);
         }
 

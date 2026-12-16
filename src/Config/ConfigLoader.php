@@ -26,20 +26,20 @@ final class ConfigLoader
     /**
      * Load all MLC configuration files from the given directory.
      */
-    public static function loadMlc(string $configDir): MlcConfig
+    public static function loadMlc(string $configDir, bool $useCache = true): MlcConfig
     {
         $envManager = new EnvManager(
             loader: new DotenvLoader(),
             repository: new NativeEnvRepository(),
         );
-        $envManager->boot(base_path());
+        $envManager->boot(dirname($configDir));
 
         if (!is_dir($configDir)) {
             return new MlcConfig([]);
         }
 
         $env = $envManager->get('APP_ENV', 'production');
-        $isProduction = $env === 'production';
+        $isProduction = $useCache && $env === 'production';
 
         // ── Try compiled cache in production ─────────────────────────
         $cachePath = dirname($configDir) . '/var/cache/config.compiled.php';
@@ -48,6 +48,7 @@ final class ConfigLoader
             $data = require $cachePath;
 
             if (is_array($data)) {
+                self::validate($data, true);
                 return new MlcConfig($data);
             }
         }
@@ -73,6 +74,7 @@ final class ConfigLoader
         }
 
         $config = $loader->load($configNames);
+        self::validate($config->toArray(), $env === 'production');
 
         // ── Cache for production ─────────────────────────────────────
         if ($isProduction) {
@@ -90,6 +92,20 @@ final class ConfigLoader
         }
 
         return $config;
+    }
+
+    /** @param array<array-key, mixed> $data */
+    private static function validate(array $data, bool $production): void
+    {
+        $schema = FrameworkConfigSchema::create(true);
+        if ($production) {
+            $schema->assertValid($data);
+            return;
+        }
+
+        foreach ($schema->validate($data) as $violation) {
+            error_log('Config schema: ' . $violation);
+        }
     }
 
     /**
