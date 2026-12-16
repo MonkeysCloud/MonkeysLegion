@@ -24,6 +24,11 @@ final class FrameworkConfigSchema
             'security' => Field::object([
                 'trusted_proxies' => Field::listOf(Field::string()),
                 'trusted_proxy_header' => Field::string(['none', 'x-forwarded-for']),
+                'csrf' => Field::object([
+                    'except' => Field::listOf(Field::string()),
+                    'token_field' => Field::string(),
+                    'header_name' => Field::string(),
+                ], strict: $strict),
             ], strict: false),
         ]);
     }

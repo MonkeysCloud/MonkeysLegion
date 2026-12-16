@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace MonkeysLegion\Config\Providers;
 
 use MonkeysLegion\Database\Contracts\ConnectionManagerInterface;
+use MonkeysLegion\Http\Middleware\SessionCsrfMiddleware;
+use MonkeysLegion\Session\Contracts\SessionInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use MonkeysLegion\Mlc\Config as MlcConfig;
 use MonkeysLegion\Session\Contracts\SessionDriverInterface;
 use MonkeysLegion\Session\Factory\DriverFactory;
@@ -91,9 +94,37 @@ final class SessionProvider extends AbstractServiceProvider
                 );
             },
 
-            VerifyCsrfToken::class => fn($c): VerifyCsrfToken => new VerifyCsrfToken(
-                $c->get(SessionManager::class),
-            ),
+            // Keep the legacy middleware ID so existing pipeline configuration and aliases still resolve.
+            VerifyCsrfToken::class => static fn($c): SessionCsrfMiddleware => $c->get(SessionCsrfMiddleware::class),
+            SessionCsrfMiddleware::class => static function ($c): SessionCsrfMiddleware {
+                /** @var MlcConfig $config */
+                $config = $c->get(MlcConfig::class);
+                return new SessionCsrfMiddleware(
+                    sessionToken: static function (ServerRequestInterface $request): ?string {
+                        $session = $request->getAttribute('session');
+                        return $session instanceof SessionInterface && $session->isStarted ? $session->token() : null;
+                    },
+                    origin: self::origin($config->getString('app.url', '') ?? ''),
+                    except: $config->getArray('security.csrf.except', []) ?? [],
+                    field: $config->getString('security.csrf.token_field', '_csrf') ?? '_csrf',
+                    header: $config->getString('security.csrf.header_name', 'X-CSRF-Token') ?? 'X-CSRF-Token',
+                );
+            },
         ];
+    }
+
+    private static function origin(string $url): ?string
+    {
+        $parts = parse_url($url);
+        if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+        $scheme = strtolower($parts['scheme']);
+        if (!in_array($scheme, ['http', 'https'], true) || isset($parts['user']) || isset($parts['pass'])) {
+            return null;
+        }
+        $port = $parts['port'] ?? null;
+        $default = $scheme === 'https' ? 443 : 80;
+        return $scheme . '://' . strtolower($parts['host']) . ($port !== null && $port !== $default ? ':' . $port : '');
     }
 }
