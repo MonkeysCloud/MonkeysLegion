@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace MonkeysLegion\Framework;
 
+use MonkeysLegion\Auth\Guard\AuthManager;
+use MonkeysLegion\Contracts\ResetInterface;
 use MonkeysLegion\DI\Container;
+use MonkeysLegion\Framework\Runtime\ResettingRequestHandler;
+use MonkeysLegion\Session\SessionManager;
 use MonkeysLegion\Http\Emitter\SapiEmitter;
 use MonkeysLegion\Http\MiddlewareDispatcher;
 use MonkeysLegion\Router\ControllerScanner;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 
 /**
  * HTTP Kernel — manages the full request → response lifecycle.
@@ -68,6 +73,34 @@ final class Kernel
         /** @var MiddlewareDispatcher $dispatcher */
         $dispatcher = $this->container->get(MiddlewareDispatcher::class);
         return $dispatcher->handle($request);
+    }
+
+    /**
+     * Opt-in lifecycle for sequential, fully buffered requests. Does not isolate other services.
+     *
+     * @param iterable<ResetInterface> $additionalServices
+     */
+    public function sequentialHandler(iterable $additionalServices = []): RequestHandlerInterface
+    {
+        $services = [];
+        if ($this->container->has(SessionManager::class)) {
+            $services[] = $this->container->get(SessionManager::class);
+        }
+        if ($this->container->has(AuthManager::class)) {
+            array_push($services, ...$this->container->get(AuthManager::class)->getResettableGuards());
+        }
+        foreach ($additionalServices as $service) {
+            $services[] = $service;
+        }
+
+        return new ResettingRequestHandler(new readonly class ($this) implements RequestHandlerInterface {
+            public function __construct(private Kernel $kernel) {}
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return $this->kernel->dispatch($request);
+            }
+        }, $services);
     }
 
     private function handleException(\Throwable $e): void
