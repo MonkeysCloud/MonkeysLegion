@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MonkeysLegion\Framework;
 
+use MonkeysLegion\Cli\CliKernel;
 use MonkeysLegion\Config\AppConfig;
 use MonkeysLegion\Config\ConfigLoader;
 use MonkeysLegion\Config\Providers\AuthProvider;
@@ -93,6 +94,13 @@ final class Application
 
     public function run(): void
     {
+        if (PHP_SAPI === 'cli' && is_callable([CliKernel::class, 'runConfigCacheCommand'])) {
+            $exitCode = CliKernel::runConfigCacheCommand($_SERVER['argv'] ?? [], $this->basePath);
+            if ($exitCode !== null) {
+                exit($exitCode);
+            }
+        }
+
         $container = $this->boot();
 
         if (PHP_SAPI === 'cli') {

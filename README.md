@@ -732,19 +732,16 @@ final class UserServiceTest extends TestCase
 
 ## ⚡ Production Optimization
 
-### Compiled Container
-
-```bash
-# Compile DI definitions for zero-overhead resolution
-php bin/ml config:cache
-
-# Clear when definitions change
-php bin/ml config:clear
-```
-
 ### MLC Config Compilation
 
-The `ConfigLoader` automatically compiles `.mlc` files to PHP arrays in `var/cache/config.compiled.php` for production. No parsing overhead on subsequent requests.
+Production loads `var/cache/config.compiled.php` and rebuilds it from `.mlc` sources on a cache miss. To rebuild explicitly or remove the snapshot without booting the application:
+
+```bash
+php vendor/bin/ml config:cache
+php vendor/bin/ml config:clear
+```
+
+`config:cache` reads the current MLC sources and resolved environment, validates them against the framework schema, and atomically replaces the snapshot only on success. `config:clear` removes only that snapshot. The file can contain secrets and is owner-only (`0600`); run cache maintenance as the PHP runtime user with the deployment environment and keep `var/cache` outside the web root and writable only by trusted users. If workers run with OPcache timestamp checks disabled, reload them after replacing the snapshot.
 
 ### OPcache
 

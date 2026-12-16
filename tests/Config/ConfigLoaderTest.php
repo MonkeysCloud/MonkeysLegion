@@ -6,48 +6,40 @@ namespace MonkeysLegion\Tests\Config;
 
 use MonkeysLegion\Config\ConfigLoader;
 use MonkeysLegion\Mlc\Config as MlcConfig;
+use MonkeysLegion\Mlc\Exception\SchemaValidationException;
+use PHPUnit\Framework\Attributes\BackupGlobals;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
-/**
- * @covers \MonkeysLegion\Config\ConfigLoader
- */
+#[CoversClass(ConfigLoader::class)]
 final class ConfigLoaderTest extends TestCase
 {
+    private string $root;
     private string $configDir;
-    private string $cacheDir;
+    private string $cachePath;
 
     protected function setUp(): void
     {
-        $this->configDir = sys_get_temp_dir() . '/ml_config_test_' . bin2hex(random_bytes(4));
-        $this->cacheDir  = dirname($this->configDir) . '/ml_cache_test_' . bin2hex(random_bytes(4));
-        mkdir($this->configDir, 0755, true);
+        $this->root = sys_get_temp_dir() . '/ml-config-' . bin2hex(random_bytes(8));
+        $this->configDir = $this->root . '/config';
+        $this->cachePath = $this->root . '/var/cache/config.compiled.php';
+        self::assertTrue(mkdir($this->configDir, 0700, true));
     }
 
     protected function tearDown(): void
     {
-        // Clean up config dir
-        foreach (glob($this->configDir . '/*') ?: [] as $f) {
-            unlink($f);
+        $entries = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($this->root, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST,
+        );
+        foreach ($entries as $entry) {
+            if ($entry->isDir() && !$entry->isLink()) {
+                rmdir($entry->getPathname());
+            } else {
+                unlink($entry->getPathname());
+            }
         }
-
-        if (is_dir($this->configDir)) {
-            rmdir($this->configDir);
-        }
-
-        // Clean up cache dir
-        $cachePath = dirname($this->configDir) . '/var/cache/config.compiled.php';
-
-        if (is_file($cachePath)) {
-            unlink($cachePath);
-        }
-
-        if (is_dir(dirname($this->configDir) . '/var/cache')) {
-            @rmdir(dirname($this->configDir) . '/var/cache');
-        }
-
-        if (is_dir(dirname($this->configDir) . '/var')) {
-            @rmdir(dirname($this->configDir) . '/var');
-        }
+        rmdir($this->root);
     }
 
     public function testReturnsEmptyConfigForMissingDirectory(): void
@@ -71,6 +63,132 @@ final class ConfigLoaderTest extends TestCase
         $result = ConfigLoader::loadMlc($this->configDir);
 
         $this->assertInstanceOf(MlcConfig::class, $result);
+    }
+
+    #[BackupGlobals(true)]
+    public function testCompileAndRuntimeShareTheMlcSnapshot(): void
+    {
+        $_ENV['APP_ENV'] = 'local';
+        $_ENV['FIXTURE_CACHE_SECRET'] = 'fixture-secret';
+        $source = $this->configDir . '/app.mlc';
+        file_put_contents($source, "fixture {\n  secret = \${FIXTURE_CACHE_SECRET}\n}\n");
+        file_put_contents($this->configDir . '/app.php', '<?php throw new \RuntimeException("Not MLC");');
+
+        $umask = umask(0);
+        try {
+            self::assertSame($this->cachePath, ConfigLoader::compile($this->configDir));
+        } finally {
+            umask($umask);
+        }
+        self::assertSame(0600, fileperms($this->cachePath) & 0777);
+        self::assertSame(0700, fileperms(dirname($this->cachePath)) & 0777);
+        self::assertSame(['fixture' => ['secret' => 'fixture-secret']], require $this->cachePath);
+
+        $_ENV['APP_ENV'] = 'production';
+        file_put_contents($source, "fixture {\n  secret = changed\n}\n");
+        self::assertSame('fixture-secret', ConfigLoader::loadMlc($this->configDir)->getString('fixture.secret'));
+        self::assertSame('changed', ConfigLoader::loadMlc($this->configDir, useCache: false)->getString('fixture.secret'));
+
+        self::assertSame($this->cachePath, ConfigLoader::compile($this->configDir));
+        self::assertSame('changed', ConfigLoader::loadMlc($this->configDir)->getString('fixture.secret'));
+        self::assertTrue(ConfigLoader::clearCache($this->configDir));
+        self::assertFalse(ConfigLoader::clearCache($this->configDir));
+        self::assertFileDoesNotExist($this->cachePath);
+    }
+
+    #[BackupGlobals(true)]
+    public function testInvalidSourcesDoNotCreateOrOverwriteACache(): void
+    {
+        $_ENV['APP_ENV'] = 'production';
+        $source = $this->configDir . '/cors.mlc';
+        file_put_contents($source, "cors {\n  max_age = -1\n}\n");
+        try {
+            ConfigLoader::loadMlc($this->configDir);
+            self::fail('Expected strict production schema validation.');
+        } catch (SchemaValidationException) {
+            self::assertFileDoesNotExist($this->cachePath);
+        }
+
+        file_put_contents($source, "cors {\n  max_age = 30\n}\n");
+        ConfigLoader::loadMlc($this->configDir);
+        self::assertSame(0600, fileperms($this->cachePath) & 0777);
+        $before = file_get_contents($this->cachePath);
+
+        $_ENV['APP_ENV'] = 'local';
+        file_put_contents($source, "cors {\n  max_age = -1\n}\n");
+        $this->expectException(SchemaValidationException::class);
+        try {
+            ConfigLoader::compile($this->configDir);
+        } finally {
+            self::assertSame($before, file_get_contents($this->cachePath));
+        }
+    }
+
+    public function testFailedRenameLeavesNoTemporaryArtifacts(): void
+    {
+        file_put_contents($this->configDir . '/app.mlc', "fixture {\n  value = valid\n}\n");
+        self::assertTrue(mkdir($this->cachePath, 0700, true));
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Could not replace the configuration cache.');
+        try {
+            ConfigLoader::compile($this->configDir);
+        } finally {
+            self::assertSame(['.', '..', 'config.compiled.php'], scandir(dirname($this->cachePath)));
+            self::assertDirectoryExists($this->cachePath);
+        }
+    }
+
+    #[BackupGlobals(true)]
+    public function testRuntimeRebuildsAnInsecureLegacyCacheWithoutExecutingIt(): void
+    {
+        $_ENV['APP_ENV'] = 'production';
+        file_put_contents($this->configDir . '/app.mlc', "fixture {\n  value = source\n}\n");
+        self::assertTrue(mkdir(dirname($this->cachePath), 0700, true));
+        file_put_contents($this->cachePath, '<?php throw new \RuntimeException("Insecure cache executed");');
+        chmod($this->cachePath, 0644);
+
+        self::assertSame('source', ConfigLoader::loadMlc($this->configDir)->getString('fixture.value'));
+        self::assertSame(0600, fileperms($this->cachePath) & 0777);
+    }
+
+    public function testCompileAndClearDoNotFollowCacheFileSymlinks(): void
+    {
+        file_put_contents($this->configDir . '/app.mlc', "fixture {\n  value = source\n}\n");
+        self::assertTrue(mkdir(dirname($this->cachePath), 0700, true));
+        $target = $this->root . '/unrelated';
+        file_put_contents($target, 'untouched');
+        self::assertTrue(symlink($target, $this->cachePath));
+
+        ConfigLoader::compile($this->configDir);
+        self::assertFalse(is_link($this->cachePath));
+        self::assertSame('untouched', file_get_contents($target));
+
+        unlink($this->cachePath);
+        self::assertTrue(symlink($target, $this->cachePath));
+        self::assertTrue(ConfigLoader::clearCache($this->configDir));
+        self::assertFalse(is_link($this->cachePath));
+        self::assertSame('untouched', file_get_contents($target));
+    }
+
+    public function testCacheMaintenanceRejectsLinkedCacheDirectories(): void
+    {
+        file_put_contents($this->configDir . '/app.mlc', "fixture {\n  value = source\n}\n");
+        $target = $this->root . '/unrelated';
+        self::assertTrue(mkdir($target, 0700));
+        self::assertTrue(mkdir($this->root . '/var', 0700));
+        self::assertTrue(symlink($target, dirname($this->cachePath)));
+        file_put_contents($target . '/config.compiled.php', 'untouched');
+
+        foreach (['compile', 'clearCache'] as $operation) {
+            try {
+                ConfigLoader::$operation($this->configDir);
+                self::fail('Expected the linked cache directory to be rejected.');
+            } catch (\RuntimeException $e) {
+                self::assertSame('Configuration cache directory must not be a symbolic link.', $e->getMessage());
+            }
+            self::assertSame('untouched', file_get_contents($target . '/config.compiled.php'));
+        }
     }
 
     public function testDiscoverConfigNamesReturnsSortedUnique(): void
