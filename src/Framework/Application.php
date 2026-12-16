@@ -18,6 +18,8 @@ use MonkeysLegion\Config\Providers\ServiceProviderInterface;
 use MonkeysLegion\Core\Attribute\Provider;
 use MonkeysLegion\Mlc\Config as MlcConfig;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 
 /**
  * Central application orchestrator for MonkeysLegion v2.
@@ -40,6 +42,7 @@ final class Application
     private array $bindings = [];
 
     private ?Container $container = null;
+    private ?RequestHandlerInterface $workerHandler = null;
 
     public readonly string $environment;
 
@@ -50,6 +53,7 @@ final class Application
 
     private function __construct(
         public readonly string $basePath,
+        private readonly bool $worker = false,
     ) {
         $env = new NativeEnvRepository();
         $this->environment = $env->get('APP_ENV', 'production') ?? 'production';
@@ -59,6 +63,20 @@ final class Application
     public static function create(string $basePath): self
     {
         return new self(basePath: $basePath);
+    }
+
+    /** Experimental boot path for sequential, buffered HTTP worker pipelines. */
+    public static function createWorker(string $basePath): self
+    {
+        return new self(basePath: $basePath, worker: true);
+    }
+
+    public function workerHandler(): RequestHandlerInterface
+    {
+        if (!$this->worker) {
+            throw new \LogicException('Create a worker application before requesting a worker handler.');
+        }
+        return $this->workerHandler ??= (new Kernel($this->boot(), $this))->sequentialHandler();
     }
 
     /**
@@ -95,6 +113,9 @@ final class Application
 
     public function run(): void
     {
+        if ($this->worker) {
+            throw new \LogicException('Use workerHandler() with an explicit runtime adapter.');
+        }
         if (PHP_SAPI === 'cli' && is_callable([CliKernel::class, 'runConfigCacheCommand'])) {
             $exitCode = CliKernel::runConfigCacheCommand($_SERVER['argv'] ?? [], $this->basePath);
             if ($exitCode !== null) {
@@ -135,7 +156,7 @@ final class Application
 
         // ── Try compiled container cache (production only) ───────────
         $cachePath = $this->basePath . '/var/cache/container.compiled.php';
-        $isProduction = $this->environment === 'production';
+        $isProduction = !$this->worker && $this->environment === 'production';
 
         if ($isProduction && CompiledContainerCache::exists($cachePath)) {
             $cached = CompiledContainerCache::load($cachePath);
@@ -161,7 +182,7 @@ final class Application
 
         // Core providers + user providers via AppConfig
         $appConfig = new AppConfig();
-        $context = PHP_SAPI === 'cli' ? 'cli' : 'http';
+        $context = !$this->worker && PHP_SAPI === 'cli' ? 'cli' : 'http';
         $allDefinitions = $appConfig($context);
         $builder->addDefinitions($allDefinitions);
 
@@ -235,6 +256,10 @@ final class Application
         }
 
         // ── Build Container and set Global Instance ──────────────────
+        if ($this->worker) {
+            // A shared root must never materialize a request from process globals.
+            $builder->scoped(ServerRequestInterface::class);
+        }
         $this->container = $builder->build();
         Container::setInstance($this->container);
 
