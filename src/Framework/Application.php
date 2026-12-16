@@ -51,8 +51,9 @@ final class Application
     private function __construct(
         public readonly string $basePath,
     ) {
-        $this->environment = $_ENV['APP_ENV'] ?? 'production';
-        $this->debug = filter_var($_ENV['APP_DEBUG'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+        $env = new NativeEnvRepository();
+        $this->environment = $env->get('APP_ENV', 'production') ?? 'production';
+        $this->debug = filter_var($env->get('APP_DEBUG', 'false'), FILTER_VALIDATE_BOOLEAN);
     }
 
     public static function create(string $basePath): self
