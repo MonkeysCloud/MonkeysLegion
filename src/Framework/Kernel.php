@@ -8,6 +8,7 @@ use MonkeysLegion\DI\Container;
 use MonkeysLegion\Http\Emitter\SapiEmitter;
 use MonkeysLegion\Http\MiddlewareDispatcher;
 use MonkeysLegion\Router\ControllerScanner;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
@@ -17,6 +18,8 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class Kernel
 {
+    private bool $routesLoaded = false;
+
     public function __construct(
         private readonly Container $container,
         private readonly Application $app,
@@ -25,8 +28,9 @@ final class Kernel
     public function handle(): void
     {
         try {
-            $this->loadRoutes();
-            $this->dispatch();
+            $request = $this->container->get(ServerRequestInterface::class);
+            $response = $this->dispatch($request);
+            $this->container->get(SapiEmitter::class)->emit($response);
         } catch (\Throwable $e) {
             $this->handleException($e);
         }
@@ -52,21 +56,18 @@ final class Kernel
     }
 
     /**
-     * Build the middleware pipeline, create the request, dispatch, and emit.
+     * Dispatch an explicit request without emitting it. This does not provide request isolation.
      */
-    private function dispatch(): void
+    public function dispatch(ServerRequestInterface $request): ResponseInterface
     {
-        /** @var ServerRequestInterface $request */
-        $request = $this->container->get(ServerRequestInterface::class);
+        if (!$this->routesLoaded) {
+            $this->loadRoutes();
+            $this->routesLoaded = true;
+        }
 
         /** @var MiddlewareDispatcher $dispatcher */
         $dispatcher = $this->container->get(MiddlewareDispatcher::class);
-
-        $response = $dispatcher->handle($request);
-
-        /** @var SapiEmitter $emitter */
-        $emitter = $this->container->get(SapiEmitter::class);
-        $emitter->emit($response);
+        return $dispatcher->handle($request);
     }
 
     private function handleException(\Throwable $e): void
