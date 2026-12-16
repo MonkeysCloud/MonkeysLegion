@@ -82,8 +82,8 @@ final class SessionProvider extends AbstractServiceProvider
                     manager: $c->get(SessionManager::class),
                     config: [
                         'enabled'         => $mlc->getBool('session.enabled', true) ?? true,
-                        'cookie_name'     => $mlc->getString('session.cookie.name', 'ml_session') ?? 'ml_session',
-                        'cookie_lifetime' => $mlc->getInt('session.lifetime', 7200) ?? 7200,
+                        'cookie_lifetime' => $mlc->getInt('session.cookie.lifetime')
+                            ?? $mlc->getInt('session.lifetime', 7200) ?? 7200,
                         'cookie_path'     => $mlc->getString('session.cookie.path', '/') ?? '/',
                         'cookie_domain'   => $mlc->getString('session.cookie.domain', '') ?? '',
                         'cookie_secure'   => $mlc->getBool('session.cookie.secure', true) ?? true,
