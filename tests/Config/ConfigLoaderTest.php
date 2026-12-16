@@ -115,10 +115,17 @@ final class ConfigLoaderTest extends TestCase
         $before = file_get_contents($this->cachePath);
 
         $_ENV['APP_ENV'] = 'local';
-        file_put_contents($source, "cors {\n  max_age = -1\n}\n");
-        $this->expectException(SchemaValidationException::class);
+        // A later source must not bypass strict validation of the merged snapshot.
+        file_put_contents(
+            $this->configDir . '/z-overlay.mlc',
+            "security {\n    csrf {\n        exept = [\"/api\"]\n    }\n}\n",
+        );
         try {
             ConfigLoader::compile($this->configDir);
+            self::fail('Expected a nested unknown key in the overlay to be rejected.');
+        } catch (SchemaValidationException $exception) {
+            self::assertSame('/security/csrf/exept', $exception->violations[0]->path);
+            self::assertSame('unknown', $exception->violations[0]->code);
         } finally {
             self::assertSame($before, file_get_contents($this->cachePath));
         }
