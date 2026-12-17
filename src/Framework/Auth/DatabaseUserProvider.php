@@ -292,7 +292,6 @@ final class DatabaseUserProvider implements UserProviderInterface
         foreach ($row as $column => $value) {
             if ($reflection->hasProperty($column)) {
                 $prop = $reflection->getProperty($column);
-                $prop->setAccessible(true);
 
                 // Cast value to match the property's declared type
                 $value = $this->castValue($prop, $value);
