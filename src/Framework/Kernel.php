@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace MonkeysLegion\Framework;
 
+use MonkeysLegion\Auth\Guard\AuthManager;
+use MonkeysLegion\Contracts\ResetInterface;
 use MonkeysLegion\DI\Container;
+use MonkeysLegion\Framework\Runtime\ResettingRequestHandler;
+use MonkeysLegion\Session\SessionManager;
 use MonkeysLegion\Http\Emitter\SapiEmitter;
 use MonkeysLegion\Http\MiddlewareDispatcher;
 use MonkeysLegion\Router\ControllerScanner;
+use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 
 /**
  * HTTP Kernel — manages the full request → response lifecycle.
@@ -17,6 +23,8 @@ use Psr\Http\Message\ServerRequestInterface;
  */
 final class Kernel
 {
+    private bool $routesLoaded = false;
+
     public function __construct(
         private readonly Container $container,
         private readonly Application $app,
@@ -25,8 +33,9 @@ final class Kernel
     public function handle(): void
     {
         try {
-            $this->loadRoutes();
-            $this->dispatch();
+            $request = $this->container->get(ServerRequestInterface::class);
+            $response = $this->dispatch($request);
+            $this->container->get(SapiEmitter::class)->emit($response);
         } catch (\Throwable $e) {
             $this->handleException($e);
         }
@@ -52,21 +61,46 @@ final class Kernel
     }
 
     /**
-     * Build the middleware pipeline, create the request, dispatch, and emit.
+     * Dispatch an explicit request without emitting it. This does not provide request isolation.
      */
-    private function dispatch(): void
+    public function dispatch(ServerRequestInterface $request): ResponseInterface
     {
-        /** @var ServerRequestInterface $request */
-        $request = $this->container->get(ServerRequestInterface::class);
+        if (!$this->routesLoaded) {
+            $this->loadRoutes();
+            $this->routesLoaded = true;
+        }
 
         /** @var MiddlewareDispatcher $dispatcher */
         $dispatcher = $this->container->get(MiddlewareDispatcher::class);
+        return $dispatcher->handle($request);
+    }
 
-        $response = $dispatcher->handle($request);
+    /**
+     * Opt-in lifecycle for sequential, fully buffered requests. Does not isolate other services.
+     *
+     * @param iterable<ResetInterface> $additionalServices
+     */
+    public function sequentialHandler(iterable $additionalServices = []): RequestHandlerInterface
+    {
+        $services = [];
+        if ($this->container->has(SessionManager::class)) {
+            $services[] = $this->container->get(SessionManager::class);
+        }
+        if ($this->container->has(AuthManager::class)) {
+            array_push($services, ...$this->container->get(AuthManager::class)->getResettableGuards());
+        }
+        foreach ($additionalServices as $service) {
+            $services[] = $service;
+        }
 
-        /** @var SapiEmitter $emitter */
-        $emitter = $this->container->get(SapiEmitter::class);
-        $emitter->emit($response);
+        return new ResettingRequestHandler(new readonly class ($this) implements RequestHandlerInterface {
+            public function __construct(private Kernel $kernel) {}
+
+            public function handle(ServerRequestInterface $request): ResponseInterface
+            {
+                return $this->kernel->dispatch($request);
+            }
+        }, $services);
     }
 
     private function handleException(\Throwable $e): void

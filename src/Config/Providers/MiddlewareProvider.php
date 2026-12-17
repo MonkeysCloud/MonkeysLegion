@@ -19,6 +19,7 @@ use MonkeysLegion\Http\Middleware\RequestIdMiddleware;
 use MonkeysLegion\Http\Middleware\SecurityHeadersMiddleware;
 use MonkeysLegion\Http\Middleware\SignedUrlMiddleware;
 use MonkeysLegion\Http\Middleware\TrustedProxyMiddleware;
+use MonkeysLegion\Http\Security\TrustedHeader;
 use MonkeysLegion\Framework\Middleware\MaintenanceModeMiddleware;
 use MonkeysLegion\Http\MiddlewareDispatcher;
 use MonkeysLegion\Mlc\Config as MlcConfig;
@@ -108,7 +109,8 @@ final class MiddlewareProvider extends AbstractServiceProvider
                 $mlc = $c->get(MlcConfig::class);
 
                 return new TrustedProxyMiddleware(
-                    trustedProxies: $mlc->getArray('security.trusted_proxies', ['127.0.0.1', '::1']) ?? [],
+                    trustedProxies: $mlc->getArray('security.trusted_proxies', []) ?? [],
+                    trustedHeader: TrustedHeader::from($mlc->getString('security.trusted_proxy_header', 'none') ?? 'none'),
                 );
             },
 
@@ -118,7 +120,7 @@ final class MiddlewareProvider extends AbstractServiceProvider
                 $mlc = $c->get(MlcConfig::class);
 
                 return new CorsMiddleware(
-                    allowedOrigins: $mlc->getArray('cors.allow_origin', ['*']) ?? ['*'],
+                    allowedOrigins: $mlc->getArray('cors.allow_origin', []) ?? [],
                     allowedMethods: $mlc->getArray('cors.allow_methods', ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS']) ?? [],
                     allowedHeaders: $mlc->getArray('cors.allow_headers', ['Content-Type', 'Authorization', 'X-Request-Id', 'Accept']) ?? [],
                     exposedHeaders: $mlc->getArray('cors.expose_headers', []) ?? [],
@@ -169,15 +171,16 @@ final class MiddlewareProvider extends AbstractServiceProvider
                 $directives = [];
                 foreach ($rawDirectives as $key => $value) {
                     $hyphenKey = str_replace('_', '-', $key);
-                    $directives[$hyphenKey] = is_array($value) ? implode(' ', $value) : (string) $value;
+                    $directive = is_array($value) ? implode(' ', $value) : (string) $value;
+                    $directives[$hyphenKey] = preg_replace('/(?<!\S)\{nonce\}(?!\S)/', "'nonce-{nonce}'", $directive) ?? $directive;
                 }
 
                 // Fallback to secure defaults if config is empty
                 if ($directives === []) {
                     $directives = [
                         'default-src'     => "'self'",
-                        'script-src'      => "'self' {nonce} 'strict-dynamic'",
-                        'style-src'       => "'self' 'unsafe-inline' {nonce}",
+                        'script-src'      => "'self' 'nonce-{nonce}' 'strict-dynamic'",
+                        'style-src'       => "'self' 'nonce-{nonce}'",
                         'img-src'         => "'self' data:",
                         'font-src'        => "'self'",
                         'object-src'      => "'none'",
@@ -189,7 +192,8 @@ final class MiddlewareProvider extends AbstractServiceProvider
 
                 return new CspMiddleware(
                     directives: $directives,
-                    reportOnly: $mlc->getBool('security.csp.report_only', false) ?? false,
+                    reportOnly: $mlc->getString('app.env', 'production') !== 'production'
+                        && ($mlc->getBool('security.csp.report_only', true) ?? true),
                 );
             },
 
@@ -239,6 +243,9 @@ final class MiddlewareProvider extends AbstractServiceProvider
                 $stack = [];
 
                 foreach ($ids as $middlewareClass) {
+                    if ($middlewareClass === CspMiddleware::class && $mlc->getBool('security.csp.enabled', true) === false) {
+                        continue;
+                    }
                     if ($c->has($middlewareClass)) {
                         $stack[] = $c->get($middlewareClass);
                     }

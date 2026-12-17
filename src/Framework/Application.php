@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace MonkeysLegion\Framework;
 
+use MonkeysLegion\Cli\CliKernel;
 use MonkeysLegion\Config\AppConfig;
 use MonkeysLegion\Config\ConfigLoader;
+use MonkeysLegion\Config\Providers\AuthProvider;
+use MonkeysLegion\Env\Repositories\NativeEnvRepository;
 use MonkeysLegion\DI\Container;
 use MonkeysLegion\DI\ContainerBuilder;
 use MonkeysLegion\DI\CompiledContainerCache;
@@ -15,6 +18,8 @@ use MonkeysLegion\Config\Providers\ServiceProviderInterface;
 use MonkeysLegion\Core\Attribute\Provider;
 use MonkeysLegion\Mlc\Config as MlcConfig;
 use Psr\Container\ContainerInterface;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 
 /**
  * Central application orchestrator for MonkeysLegion v2.
@@ -37,6 +42,7 @@ final class Application
     private array $bindings = [];
 
     private ?Container $container = null;
+    private ?RequestHandlerInterface $workerHandler = null;
 
     public readonly string $environment;
 
@@ -47,14 +53,30 @@ final class Application
 
     private function __construct(
         public readonly string $basePath,
+        private readonly bool $worker = false,
     ) {
-        $this->environment = $_ENV['APP_ENV'] ?? 'production';
-        $this->debug = filter_var($_ENV['APP_DEBUG'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+        $env = new NativeEnvRepository();
+        $this->environment = $env->get('APP_ENV', 'production') ?? 'production';
+        $this->debug = filter_var($env->get('APP_DEBUG', 'false'), FILTER_VALIDATE_BOOLEAN);
     }
 
     public static function create(string $basePath): self
     {
         return new self(basePath: $basePath);
+    }
+
+    /** Experimental boot path for sequential, buffered HTTP worker pipelines. */
+    public static function createWorker(string $basePath): self
+    {
+        return new self(basePath: $basePath, worker: true);
+    }
+
+    public function workerHandler(): RequestHandlerInterface
+    {
+        if (!$this->worker) {
+            throw new \LogicException('Create a worker application before requesting a worker handler.');
+        }
+        return $this->workerHandler ??= (new Kernel($this->boot(), $this))->sequentialHandler();
     }
 
     /**
@@ -91,6 +113,16 @@ final class Application
 
     public function run(): void
     {
+        if ($this->worker) {
+            throw new \LogicException('Use workerHandler() with an explicit runtime adapter.');
+        }
+        if (PHP_SAPI === 'cli' && is_callable([CliKernel::class, 'runConfigCacheCommand'])) {
+            $exitCode = CliKernel::runConfigCacheCommand($_SERVER['argv'] ?? [], $this->basePath);
+            if ($exitCode !== null) {
+                exit($exitCode);
+            }
+        }
+
         $container = $this->boot();
 
         if (PHP_SAPI === 'cli') {
@@ -109,6 +141,10 @@ final class Application
 
         // ── Load MLC configuration ───────────────────────────────────
         $mlcConfig = ConfigLoader::loadMlc($this->basePath . '/config');
+        AuthProvider::validateJwtConfiguration(
+            $mlcConfig,
+            (new NativeEnvRepository())->get('APP_ENV', 'production') ?? 'production',
+        );
 
         // ── Base definitions (always present, cached or not) ─────────
         $baseDefinitions = [
@@ -120,7 +156,7 @@ final class Application
 
         // ── Try compiled container cache (production only) ───────────
         $cachePath = $this->basePath . '/var/cache/container.compiled.php';
-        $isProduction = $this->environment === 'production';
+        $isProduction = !$this->worker && $this->environment === 'production';
 
         if ($isProduction && CompiledContainerCache::exists($cachePath)) {
             $cached = CompiledContainerCache::load($cachePath);
@@ -146,7 +182,7 @@ final class Application
 
         // Core providers + user providers via AppConfig
         $appConfig = new AppConfig();
-        $context = PHP_SAPI === 'cli' ? 'cli' : 'http';
+        $context = !$this->worker && PHP_SAPI === 'cli' ? 'cli' : 'http';
         $allDefinitions = $appConfig($context);
         $builder->addDefinitions($allDefinitions);
 
@@ -220,6 +256,10 @@ final class Application
         }
 
         // ── Build Container and set Global Instance ──────────────────
+        if ($this->worker) {
+            // A shared root must never materialize a request from process globals.
+            $builder->scoped(ServerRequestInterface::class);
+        }
         $this->container = $builder->build();
         Container::setInstance($this->container);
 

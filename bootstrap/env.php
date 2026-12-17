@@ -31,9 +31,12 @@ declare(strict_types=1);
         $basePath . '/.env.local',
     ];
 
-    $appEnv = $_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? null;
+    $appEnv = getenv('APP_ENV');
+    if ($appEnv === false) {
+        $appEnv = $_ENV['APP_ENV'] ?? $_SERVER['APP_ENV'] ?? null;
+    }
 
-    if ($appEnv !== null && $appEnv !== '') {
+    if (is_string($appEnv) && preg_match('/\A[a-zA-Z0-9_-]+\z/', $appEnv) === 1) {
         $envFiles[] = $basePath . '/.env.' . $appEnv;
         $envFiles[] = $basePath . '/.env.' . $appEnv . '.local';
     }
@@ -74,11 +77,12 @@ declare(strict_types=1);
                 $value = substr($value, 1, -1);
             }
 
-            // Only set if not already defined by the real environment
-            if (!isset($_ENV[$key])) {
-                $_ENV[$key]    = $value;
-                $_SERVER[$key] = $value;
-                putenv("{$key}={$value}");
+            // SAPI variables_order may omit E; do not overwrite exported values.
+            $exported = getenv($key);
+            $effective = $exported !== false ? $exported : ($_ENV[$key] ?? $_SERVER[$key] ?? $value);
+            $_ENV[$key] = $_SERVER[$key] = $effective;
+            if ($exported === false) {
+                putenv("{$key}={$effective}");
             }
         }
     }

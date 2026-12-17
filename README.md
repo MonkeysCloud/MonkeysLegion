@@ -10,6 +10,13 @@
 
 ---
 
+## Security upgrade — required operator actions (pending release)
+
+- Provision a unique `JWT_SECRET` of at least 32 random bytes on every instance before deploying. Rotate any previous placeholder or shared secret; `ml key:generate --jwt-only` generates a local JWT key without changing `APP_KEY`. Old credentials without a token type and type-specific audience are rejected. Plan to sign users in again, and advance token versions where supported if revoking other outstanding credentials.
+- Configure authenticated Redis with `ext-redis` where framework authentication is used outside `local` or `testing`. Do not use an evicting or disposable Redis database for security state. If the optional WebAuthn package is installed, upgrade it alongside the framework to use shared single-use challenges.
+- Drain trusted queue and scheduler work before switching all producers and consumers to signed records. Do not migrate records from compromised storage. If a signing key may have been exposed, rotate it deliberately and plan for data encrypted with the old key before rotating `APP_KEY`.
+- Set explicit CORS origins and trusted reverse proxies. Configure those proxies to append their peer to `X-Forwarded-For`; other forwarding headers are no longer consulted by the framework HTTP resolver.
+
 ## 🚀 What's New in v2.0
 
 - **PHP 8.4 Property Hooks** — Native getters/setters via property hooks across all packages
@@ -725,19 +732,16 @@ final class UserServiceTest extends TestCase
 
 ## ⚡ Production Optimization
 
-### Compiled Container
-
-```bash
-# Compile DI definitions for zero-overhead resolution
-php bin/ml config:cache
-
-# Clear when definitions change
-php bin/ml config:clear
-```
-
 ### MLC Config Compilation
 
-The `ConfigLoader` automatically compiles `.mlc` files to PHP arrays in `var/cache/config.compiled.php` for production. No parsing overhead on subsequent requests.
+Production loads `var/cache/config.compiled.php` and rebuilds it from `.mlc` sources on a cache miss. To rebuild explicitly or remove the snapshot without booting the application:
+
+```bash
+php vendor/bin/ml config:cache
+php vendor/bin/ml config:clear
+```
+
+`config:cache` reads the current MLC sources and resolved environment, validates them against the framework schema, and atomically replaces the snapshot only on success. `config:clear` removes only that snapshot. The file can contain secrets and is owner-only (`0600`); run cache maintenance as the PHP runtime user with the deployment environment and keep `var/cache` outside the web root and writable only by trusted users. If workers run with OPcache timestamp checks disabled, reload them after replacing the snapshot.
 
 ### OPcache
 

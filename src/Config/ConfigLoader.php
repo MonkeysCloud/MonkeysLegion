@@ -26,33 +26,85 @@ final class ConfigLoader
     /**
      * Load all MLC configuration files from the given directory.
      */
-    public static function loadMlc(string $configDir): MlcConfig
+    public static function loadMlc(string $configDir, bool $useCache = true): MlcConfig
+    {
+        $configDir = rtrim($configDir, '/\\');
+        if (!is_dir($configDir)) {
+            return new MlcConfig([]);
+        }
+
+        $envManager = self::bootEnvironment($configDir);
+        $production = $envManager->get('APP_ENV', 'production') === 'production';
+        $cache = new CompiledConfigCache(dirname($configDir));
+
+        if ($useCache && $production && ($data = $cache->load()) !== null) {
+            self::validate($data, true);
+            return new MlcConfig($data);
+        }
+
+        $names = self::discoverConfigNames($configDir);
+        if ($names === []) {
+            return new MlcConfig([]);
+        }
+
+        $config = self::loadSources($configDir, $envManager, $names);
+        self::validate($config->toArray(), $production);
+
+        if ($useCache && $production) {
+            try {
+                $cache->store($config->toArray());
+            } catch (\RuntimeException) {
+                // Cache availability must not prevent boot with validated source config.
+                error_log('Could not write the compiled configuration cache.');
+            }
+        }
+
+        return $config;
+    }
+
+    /** Rebuild the runtime cache from source, with strict schema validation in any environment. */
+    public static function compile(string $configDir): string
+    {
+        $configDir = rtrim($configDir, '/\\');
+        if (!is_dir($configDir)) {
+            throw new \RuntimeException('Configuration directory does not exist.');
+        }
+
+        $names = self::discoverConfigNames($configDir);
+        if ($names === []) {
+            throw new \RuntimeException('No MLC configuration files found.');
+        }
+
+        $config = self::loadSources($configDir, self::bootEnvironment($configDir), $names);
+        $data = $config->toArray();
+        self::validate($data, true);
+
+        $cache = new CompiledConfigCache(dirname($configDir));
+        $cache->store($data);
+
+        return $cache->path();
+    }
+
+    /** Remove only the runtime config artifact, even if the source directory is missing. */
+    public static function clearCache(string $configDir): bool
+    {
+        return (new CompiledConfigCache(dirname(rtrim($configDir, '/\\'))))->clear();
+    }
+
+    private static function bootEnvironment(string $configDir): EnvManager
     {
         $envManager = new EnvManager(
             loader: new DotenvLoader(),
             repository: new NativeEnvRepository(),
         );
-        $envManager->boot(base_path());
+        $envManager->boot(dirname($configDir));
 
-        if (!is_dir($configDir)) {
-            return new MlcConfig([]);
-        }
+        return $envManager;
+    }
 
-        $env = $envManager->get('APP_ENV', 'production');
-        $isProduction = $env === 'production';
-
-        // ── Try compiled cache in production ─────────────────────────
-        $cachePath = dirname($configDir) . '/var/cache/config.compiled.php';
-
-        if ($isProduction && is_file($cachePath)) {
-            $data = require $cachePath;
-
-            if (is_array($data)) {
-                return new MlcConfig($data);
-            }
-        }
-
-        // ── Bootstrap env + parser ───────────────────────────────────
+    /** @param list<string> $names */
+    private static function loadSources(string $configDir, EnvManager $envManager, array $names): MlcConfig
+    {
         $rootPath = dirname($configDir);
 
         $parser = new MlcParser(
@@ -65,31 +117,21 @@ final class ConfigLoader
             baseDir: $configDir,
         );
 
-        // ── Discover all .mlc files and load them ────────────────────
-        $configNames = self::discoverConfigNames($configDir);
+        return $loader->load($names, useCache: false);
+    }
 
-        if ($configNames === []) {
-            return new MlcConfig([]);
+    /** @param array<array-key, mixed> $data */
+    private static function validate(array $data, bool $production): void
+    {
+        $schema = FrameworkConfigSchema::create(true);
+        if ($production) {
+            $schema->assertValid($data);
+            return;
         }
 
-        $config = $loader->load($configNames);
-
-        // ── Cache for production ─────────────────────────────────────
-        if ($isProduction) {
-            $cacheDir = dirname($cachePath);
-
-            if (!is_dir($cacheDir)) {
-                mkdir($cacheDir, 0755, true);
-            }
-
-            file_put_contents(
-                $cachePath,
-                '<?php return ' . var_export($config->toArray(), true) . ";\n",
-                LOCK_EX,
-            );
+        foreach ($schema->validate($data) as $violation) {
+            error_log('Config schema: ' . $violation);
         }
-
-        return $config;
     }
 
     /**
@@ -99,7 +141,10 @@ final class ConfigLoader
      */
     private static function discoverConfigNames(string $configDir): array
     {
-        $files = glob($configDir . '/*.mlc') ?: [];
+        $files = glob($configDir . '/*.mlc', GLOB_ERR);
+        if ($files === false) {
+            throw new \RuntimeException('Could not list MLC configuration files.');
+        }
         $names = [];
 
         foreach ($files as $file) {

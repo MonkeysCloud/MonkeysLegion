@@ -40,6 +40,10 @@ final class MailProvider extends AbstractServiceProvider
                 $logger = $c->has(Logger::class)
                     ? $c->get(Logger::class) : null;
 
+                if (($config['driver'] ?? null) === 'smtp' && isset($config['drivers']['smtp'])) {
+                    $config['drivers']['smtp']['from'] ??= $config['from'] ?? [];
+                    $config['drivers']['smtp']['timeout'] ??= 30;
+                }
                 return MailerFactory::make($config, $logger);
             },
 

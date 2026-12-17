@@ -10,6 +10,7 @@ use MonkeysLegion\Config\Providers\CacheProvider;
 use MonkeysLegion\Config\Providers\CliProvider;
 use MonkeysLegion\Config\Providers\DatabaseProvider;
 use MonkeysLegion\Config\Providers\DevToolsProvider;
+use MonkeysLegion\Config\Providers\EncryptionProvider;
 use MonkeysLegion\Config\Providers\EventProvider;
 use MonkeysLegion\Config\Providers\FeatureFlagsProvider;
 use MonkeysLegion\Config\Providers\FilesProvider;
@@ -54,6 +55,7 @@ final class AppConfig
         // ─── Core (always loaded) ───────────────────────────────────
         LoggerProvider::class,
         EventProvider::class,
+        EncryptionProvider::class,
         CacheProvider::class,
         DatabaseProvider::class,
         ValidationProvider::class,
