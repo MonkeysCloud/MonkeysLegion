@@ -54,7 +54,12 @@ final class DatabaseProvider extends AbstractServiceProvider
                     ];
                 }
 
-                return ConnectionManager::fromArray($connections);
+                $manager = ConnectionManager::fromArray($connections);
+                $default = $mlc->getString('database.default');
+                if ($default !== null && $default !== '') {
+                    $manager->setDefaultConnection($default);
+                }
+                return $manager;
             },
 
             ConnectionInterface::class => fn($c): ConnectionInterface
