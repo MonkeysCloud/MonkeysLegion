@@ -171,7 +171,7 @@ final class FrameworkConfigSchema
                 'audience' => $optionalText,
                 'default_guard' => $text,
                 'password' => $object(['algorithm' => $text, 'cost' => $positive]),
-                'users' => $object(['table' => $text, 'model' => $text]),
+                'users' => $object(['table' => $text, 'model' => $text, 'password_column' => Field::string(['password', 'password_hash'])]),
                 'rate_limit' => $object([
                     'enabled' => $flag,
                     'max_attempts' => $positive,

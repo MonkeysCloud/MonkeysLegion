@@ -27,7 +27,12 @@ final class DatabaseUserProvider implements UserProviderInterface
         private readonly string $table = 'users',
         private readonly string $modelClass = 'App\\Entity\\User',
         private readonly string $oauthTable = 'user_oauth_identities',
-    ) {}
+        private readonly string $passwordColumn = 'password',
+    ) {
+        if (!in_array($passwordColumn, ['password', 'password_hash'], true)) {
+            throw new \InvalidArgumentException('Unsupported auth password column.');
+        }
+    }
 
     public function findById(int|string $id): ?AuthenticatableInterface
     {
@@ -73,7 +78,7 @@ final class DatabaseUserProvider implements UserProviderInterface
     public function updatePassword(int|string $id, string $hashedPassword): void
     {
         $pdo = $this->connection->pdo();
-        $stmt = $pdo->prepare("UPDATE {$this->table} SET password = :password WHERE id = :id");
+        $stmt = $pdo->prepare("UPDATE {$this->table} SET {$this->passwordColumn} = :password WHERE id = :id");
         $stmt->execute(['password' => $hashedPassword, 'id' => $id]);
     }
 

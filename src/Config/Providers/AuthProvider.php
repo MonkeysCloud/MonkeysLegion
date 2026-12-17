@@ -152,6 +152,7 @@ final class AuthProvider extends AbstractServiceProvider
                     connection: $c->get(ConnectionInterface::class),
                     table: $mlc->getString('auth.users.table', 'users') ?? 'users',
                     modelClass: $mlc->getString('auth.users.model', 'App\\Entity\\User') ?? 'App\\Entity\\User',
+                    passwordColumn: $mlc->getString('auth.users.password_column', 'password') ?? 'password',
                 );
             },
 
@@ -201,6 +202,7 @@ final class AuthProvider extends AbstractServiceProvider
                     events: $c->has(EventDispatcherInterface::class)
                         ? $c->get(EventDispatcherInterface::class) : null,
                     challengeReplayStore: $c->get(ChallengeReplayStoreInterface::class),
+                    totpReplayStore: $c->get(ChallengeReplayStoreInterface::class),
                 );
             },
 
