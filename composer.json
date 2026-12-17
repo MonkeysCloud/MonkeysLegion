@@ -79,7 +79,7 @@
         }
     },
     "scripts": {
-        "test": "phpunit",
+        "test": "phpunit --bootstrap tests/bootstrap.php tests",
         "analyse": "phpstan analyse --level=9 src/",
         "lint": "find src/ -name '*.php' -exec php -l {} \\;"
     },

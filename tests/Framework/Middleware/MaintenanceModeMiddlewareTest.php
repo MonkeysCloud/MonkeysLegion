@@ -95,7 +95,7 @@ final class MaintenanceModeMiddlewareTest extends TestCase
         $this->assertSame($response, $result);
     }
 
-    public function testAllowsBypassViaSecretToken(): void
+    public function testAllowsBypassViaSecretTokenHeader(): void
     {
         file_put_contents(
             $this->tempDir . '/maintenance.php',
@@ -106,7 +106,7 @@ final class MaintenanceModeMiddlewareTest extends TestCase
         $factory = $this->createMock(ResponseFactoryInterface::class);
 
         $request = $this->createMock(ServerRequestInterface::class);
-        $request->method('getQueryParams')->willReturn(['secret' => 'bypass123']);
+        $request->method('getHeaderLine')->with('X-Maintenance-Token')->willReturn('bypass123');
 
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->expects($this->once())->method('handle')->willReturn($expectedResponse);
