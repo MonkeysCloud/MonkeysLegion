@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace MonkeysLegion\Config\Providers;
 
+use MonkeysLegion\Framework\Middleware\ApiProblemDetailsMiddleware;
 use MonkeysLegion\Mlc\Config as MlcConfig;
 use MonkeysLegion\Router\ControllerScanner;
 use MonkeysLegion\Router\RouteCache;
@@ -57,6 +58,11 @@ final class RoutingProvider extends AbstractServiceProvider
 
                 // Register middleware groups
                 $middlewareGroups = $mlc->getArray('routing.middleware_groups', []) ?? [];
+                $api = $middlewareGroups['api'] ?? [];
+                $middlewareGroups['api'] = [ApiProblemDetailsMiddleware::class, ...(is_array($api) ? $api : [])];
+
+                // Run the API error boundary before other router middleware for matched API routes.
+                $router->registerMiddleware(ApiProblemDetailsMiddleware::class, ApiProblemDetailsMiddleware::class, PHP_INT_MAX);
 
                 foreach ($middlewareGroups as $name => $middlewares) {
                     if (is_array($middlewares)) {

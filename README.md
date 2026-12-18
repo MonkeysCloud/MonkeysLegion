@@ -313,6 +313,8 @@ final class UserController
 }
 ```
 
+See [Default HTTP exception responses](docs/problem-details.md) for RFC 9457 negotiation and the built-in `api` route middleware group.
+
 ### Database & Query Builder
 
 ```php

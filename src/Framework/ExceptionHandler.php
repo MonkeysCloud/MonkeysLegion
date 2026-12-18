@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace MonkeysLegion\Framework;
 
 use MonkeysLegion\DI\Container;
+use MonkeysLegion\Framework\Middleware\ApiProblemDetailsMiddleware;
 use MonkeysLegion\Http\Emitter\SapiEmitter;
-use Psr\Http\Message\ResponseFactoryInterface;
+use MonkeysLegion\Http\Factory\ProblemResponseFactory;
+use MonkeysLegion\Http\Message\Response;
+use MonkeysLegion\Http\Negotiation\ErrorNegotiation;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 
 /**
  * Unified exception handler for MonkeysLegion v2.
  *
- * - Content-negotiates: JSON for API requests, HTML for browser
+ * - Content-negotiates: RFC 9457 problem details or browser HTML
  * - Structured error logging
  * - Never leaks stack traces in production
  */
@@ -26,13 +31,22 @@ final class ExceptionHandler
     /**
      * Handle an uncaught exception and emit an error response.
      */
-    public function handle(\Throwable $e): void
+    public function handle(\Throwable $e, ?ServerRequestInterface $request = null): void
     {
         $this->log($e);
+        $this->emitResponse($this->render($e, $request));
+    }
 
-        $statusCode = $this->resolveStatusCode($e);
+    public function render(\Throwable $e, ?ServerRequestInterface $request = null): ResponseInterface
+    {
+        $status = $this->resolveStatusCode($e);
+        $response = $this->prefersProblemJson($request)
+            ? new ProblemResponseFactory()->createResponse(status: $status, detail: 'An unexpected error occurred.')
+            : Response::html($this->buildHtmlBody($e, $status), $status);
 
-        $this->emitResponse($e, $statusCode);
+        return $response->withHeader('X-Content-Type-Options', 'nosniff')
+            ->withHeader('Cache-Control', 'no-store, no-cache, must-revalidate')
+            ->withHeader('Vary', 'Accept');
     }
 
     /**
@@ -67,81 +81,33 @@ final class ExceptionHandler
      */
     private function resolveStatusCode(\Throwable $e): int
     {
-        if (method_exists($e, 'getStatusCode')) {
-            return (int) $e->getStatusCode();
+        try {
+            $code = is_callable([$e, 'getStatusCode']) ? $e->getStatusCode() : $e->getCode();
+        } catch (\Throwable) {
+            return 500;
         }
 
-        $code = $e->getCode();
-
-        if (is_int($code) && $code >= 400 && $code < 600) {
-            return $code;
-        }
-
-        return 500;
+        return is_int($code) && $code >= 400 && $code < 600 ? $code : 500;
     }
 
-    /**
-     * Build and emit the error response.
-     */
-    private function emitResponse(\Throwable $e, int $statusCode): void
+    private function emitResponse(ResponseInterface $response): void
     {
-        $isJsonRequest = $this->isJsonRequest();
-
-        $body = $isJsonRequest
-            ? $this->buildJsonBody($e, $statusCode)
-            : $this->buildHtmlBody($e, $statusCode);
-
-        $contentType = $isJsonRequest ? 'application/json' : 'text/html';
-
-        // Try PSR-7 response + SapiEmitter
-        if (!headers_sent() && $this->container->has(ResponseFactoryInterface::class)) {
-            /** @var ResponseFactoryInterface $factory */
-            $factory = $this->container->get(ResponseFactoryInterface::class);
-            $response = $factory->createResponse($statusCode)
-                ->withHeader('Content-Type', $contentType . '; charset=utf-8')
-                ->withHeader('X-Content-Type-Options', 'nosniff')
-                ->withHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-
-            $response->getBody()->write($body);
-
+        if (!headers_sent()) {
             if ($this->container->has(SapiEmitter::class)) {
                 /** @var SapiEmitter $emitter */
                 $emitter = $this->container->get(SapiEmitter::class);
                 $emitter->emit($response);
                 return;
             }
+
+            // Use the same status and headers even without a container emitter.
+            http_response_code($response->getStatusCode());
+            foreach ($response->getHeaders() as $name => $values) {
+                header($name . ': ' . implode(', ', $values));
+            }
         }
 
-        // Fallback: raw output (headers only if they haven't been sent)
-        if (!headers_sent()) {
-            http_response_code($statusCode);
-            header('Content-Type: ' . $contentType . '; charset=utf-8');
-            header('X-Content-Type-Options: nosniff');
-        }
-
-        echo $body;
-    }
-
-    /**
-     * Build a JSON error body.
-     */
-    private function buildJsonBody(\Throwable $e, int $statusCode): string
-    {
-        $payload = [
-            'error' => [
-                'status'  => $statusCode,
-                'message' => $this->app->debug ? $e->getMessage() : 'Internal Server Error',
-            ],
-        ];
-
-        if ($this->app->debug) {
-            $payload['error']['exception'] = $e::class;
-            $payload['error']['file']      = $e->getFile();
-            $payload['error']['line']      = $e->getLine();
-            $payload['error']['trace']     = explode("\n", $e->getTraceAsString());
-        }
-
-        return json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) ?: '{"error":"Unknown"}';
+        echo (string) $response->getBody();
     }
 
     /**
@@ -193,18 +159,19 @@ final class ExceptionHandler
         HTML;
     }
 
-    /**
-     * Detect if the current request expects JSON.
-     */
-    private function isJsonRequest(): bool
+    private function prefersProblemJson(?ServerRequestInterface $request): bool
     {
-        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-        $xRequestedWith = $_SERVER['HTTP_X_REQUESTED_WITH'] ?? '';
+        if ($request !== null) {
+            return ApiProblemDetailsMiddleware::matchesDefaultPath($request->getUri()->getPath())
+                || ErrorNegotiation::forRequest($request);
+        }
 
-        return str_contains($accept, 'application/json')
-            || str_contains($contentType, 'application/json')
-            || strtolower($xRequestedWith) === 'xmlhttprequest'
-            || str_starts_with($_SERVER['REQUEST_URI'] ?? '', '/api/');
+        // The SAPI request may not have been constructed yet. Do not resolve it again.
+        $target = $_SERVER['REQUEST_URI'] ?? '';
+        $path = is_string($target) ? explode('?', $target, 2)[0] : '';
+        $accept = $_SERVER['HTTP_ACCEPT'] ?? '';
+
+        return ApiProblemDetailsMiddleware::matchesDefaultPath($path)
+            || (is_string($accept) && ErrorNegotiation::prefersProblemJson($accept));
     }
 }

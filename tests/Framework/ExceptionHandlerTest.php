@@ -7,189 +7,130 @@ namespace MonkeysLegion\Tests\Framework;
 use MonkeysLegion\DI\Container;
 use MonkeysLegion\Framework\Application;
 use MonkeysLegion\Framework\ExceptionHandler;
+use MonkeysLegion\Framework\Kernel;
+use MonkeysLegion\Http\Message\ServerRequest;
+use MonkeysLegion\Http\Message\Stream;
+use MonkeysLegion\Http\Message\Uri;
+use MonkeysLegion\Http\MiddlewareDispatcher;
+use MonkeysLegion\Http\Negotiation\ErrorNegotiation;
+use PHPUnit\Framework\Attributes\BackupGlobals;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 
-/**
- * @covers \MonkeysLegion\Framework\ExceptionHandler
- */
+#[BackupGlobals(true)]
 final class ExceptionHandlerTest extends TestCase
 {
-    public function testHandleLogsExceptionViaErrorLogWhenNoLogger(): void
+    #[DataProvider('statuses')]
+    public function testProblemStatusAndSafeBody(int $code, int $expected, string $title): void
     {
-        $container = $this->createMock(Container::class);
-        $container->method('has')->willReturn(false);
+        $_ENV['APP_DEBUG'] = 'true';
+        $handler = new ExceptionHandler(new Container(), Application::create(__DIR__));
+        $error = new class ('private message' . "\xff", $code) extends \RuntimeException {
+            public function getStatusCode(): int
+            {
+                return $this->getCode();
+            }
+        };
+        $request = self::request('/web?secret=token', 'application/problem+json');
+        $response = $handler->render($error, $request);
 
-        $_ENV['APP_DEBUG'] = 'false';
-        $app = Application::create(basePath: sys_get_temp_dir());
-
-        $handler = new ExceptionHandler($container, $app);
-
-        // handle() uses echo fallback since headers_sent()=true in CLI
-        ob_start();
-        $handler->handle(new \RuntimeException('Test error'));
-        $output = ob_get_clean();
-
-        $this->assertStringContainsString('500', $output);
+        self::assertSame($expected, $response->getStatusCode());
+        self::assertSame('application/problem+json', $response->getHeaderLine('Content-Type'));
+        self::assertStringContainsString('no-store', $response->getHeaderLine('Cache-Control'));
+        self::assertSame('nosniff', $response->getHeaderLine('X-Content-Type-Options'));
+        self::assertSame('Accept', $response->getHeaderLine('Vary'));
+        self::assertSame([
+            'type' => 'about:blank',
+            'title' => $title,
+            'status' => $expected,
+            'detail' => 'An unexpected error occurred.',
+        ], self::decode((string) $response->getBody()));
     }
 
-    public function testHandleLogsExceptionViaLoggerWhenAvailable(): void
+    public static function statuses(): iterable
     {
+        yield 'client error' => [404, 404, 'Not Found'];
+        yield 'server error' => [503, 503, 'Service Unavailable'];
+        yield 'unknown error status' => [499, 499, 'HTTP Error'];
+        yield 'not an error status' => [200, 500, 'Internal Server Error'];
+        yield 'outside HTTP range' => [600, 500, 'Internal Server Error'];
+    }
+
+    public function testHtmlRemainsEscapedInDebugAndGenericInProduction(): void
+    {
+        $error = new \RuntimeException('<b>private message</b>');
+        $request = self::request('/apiary', 'text/html, application/json;q=0.1')
+            ->withHeader('Content-Type', 'application/json')
+            ->withHeader('X-Requested-With', 'XMLHttpRequest');
+
+        foreach ([false, true] as $debug) {
+            $_ENV['APP_DEBUG'] = $debug ? 'true' : 'false';
+            $response = new ExceptionHandler(new Container(), Application::create(__DIR__))->render($error, $request);
+            $body = (string) $response->getBody();
+            self::assertStringStartsWith('text/html', $response->getHeaderLine('Content-Type'));
+            self::assertStringNotContainsString('<b>private message</b>', $body);
+            self::assertStringContainsString($debug ? '&lt;b&gt;private message&lt;/b&gt;' : 'An unexpected error occurred.', $body);
+            if (!$debug) {
+                self::assertStringNotContainsString('private message', $body);
+            }
+        }
+    }
+
+    public function testKernelFallbackUsesExplicitRequestAndLogsOnce(): void
+    {
+        $_SERVER['HTTP_ACCEPT'] = 'text/html';
+        $_SERVER['REQUEST_URI'] = '/web';
+        $request = self::request('/v3/widgets', 'text/html')->withAttribute(ErrorNegotiation::API_REQUEST_ATTRIBUTE, true);
+        $handler = $this->createStub(RequestHandlerInterface::class);
+        $handler->method('handle')->willThrowException(new \RuntimeException('private message', 409));
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects($this->once())->method('error')->with('Logger test');
-
-        $container = $this->createMock(Container::class);
-        $container->method('has')->willReturnMap([
-            [LoggerInterface::class, true],
-            [\Psr\Http\Message\ResponseFactoryInterface::class, false],
-            [\MonkeysLegion\Http\Emitter\SapiEmitter::class, false],
-        ]);
-        $container->method('get')->willReturnMap([
-            [LoggerInterface::class, $logger],
+        $logger->expects(self::once())->method('error')->with('private message');
+        $container = new Container([
+            ServerRequestInterface::class => $request,
+            MiddlewareDispatcher::class => new MiddlewareDispatcher([], $handler),
+            LoggerInterface::class => $logger,
         ]);
 
-        $_ENV['APP_DEBUG'] = 'false';
-        $app = Application::create(basePath: sys_get_temp_dir());
+        $body = $this->captureKernelOutput($container);
+        self::assertSame(409, self::decode($body)['status']);
+        self::assertStringNotContainsString('private message', $body);
+    }
 
-        $handler = new ExceptionHandler($container, $app);
+    public function testFallbackUsesSapiPathWhenRequestCreationFails(): void
+    {
+        $_SERVER['HTTP_ACCEPT'] = 'text/html';
+        $_SERVER['REQUEST_URI'] = '/api?secret=token';
+        $container = new Container([
+            ServerRequestInterface::class => static fn (): never => throw new \RuntimeException('request creation failed'),
+            LoggerInterface::class => new \Psr\Log\NullLogger(),
+        ]);
 
+        $body = $this->captureKernelOutput($container);
+        self::assertSame(500, self::decode($body)['status']);
+        self::assertStringNotContainsString('token', $body);
+    }
+
+    private static function request(string $target, string $accept): ServerRequest
+    {
+        return new ServerRequest('GET', new Uri($target), Stream::empty(), ['Accept' => $accept]);
+    }
+
+    private function captureKernelOutput(Container $container): string
+    {
         ob_start();
-        $handler->handle(new \RuntimeException('Logger test'));
-        ob_get_clean();
+        try {
+            new Kernel($container, Application::create(__DIR__))->handle();
+            return (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
     }
 
-    public function testResolveStatusCodeFromExceptionCode(): void
+    private static function decode(string $body): array
     {
-        $_ENV['APP_DEBUG'] = 'true';
-        $app = Application::create(basePath: sys_get_temp_dir());
-        $container = $this->createMock(Container::class);
-
-        $handler = new ExceptionHandler($container, $app);
-        $method = new \ReflectionMethod($handler, 'resolveStatusCode');
-
-        $this->assertSame(404, $method->invoke($handler, new \RuntimeException('NF', 404)));
-        $this->assertSame(500, $method->invoke($handler, new \RuntimeException('ISE', 500)));
-        $this->assertSame(500, $method->invoke($handler, new \RuntimeException('Bad', 42)));
-        $this->assertSame(500, $method->invoke($handler, new \RuntimeException('Zero')));
-    }
-
-    public function testBuildJsonBodyInDebugMode(): void
-    {
-        $_ENV['APP_DEBUG'] = 'true';
-        $app = Application::create(basePath: sys_get_temp_dir());
-        $container = $this->createMock(Container::class);
-
-        $handler = new ExceptionHandler($container, $app);
-        $method = new \ReflectionMethod($handler, 'buildJsonBody');
-
-        $body = $method->invoke($handler, new \RuntimeException('JSON test'), 500);
-        $decoded = json_decode($body, true);
-
-        $this->assertIsArray($decoded);
-        $this->assertSame(500, $decoded['error']['status']);
-        $this->assertSame('JSON test', $decoded['error']['message']);
-        $this->assertArrayHasKey('exception', $decoded['error']);
-        $this->assertArrayHasKey('trace', $decoded['error']);
-    }
-
-    public function testBuildJsonBodyInProductionMode(): void
-    {
-        $_ENV['APP_DEBUG'] = 'false';
-        $app = Application::create(basePath: sys_get_temp_dir());
-        $container = $this->createMock(Container::class);
-
-        $handler = new ExceptionHandler($container, $app);
-        $method = new \ReflectionMethod($handler, 'buildJsonBody');
-
-        $body = $method->invoke($handler, new \RuntimeException('Secret'), 500);
-        $decoded = json_decode($body, true);
-
-        $this->assertSame('Internal Server Error', $decoded['error']['message']);
-        $this->assertArrayNotHasKey('exception', $decoded['error']);
-        $this->assertArrayNotHasKey('trace', $decoded['error']);
-    }
-
-    public function testBuildHtmlBodyInDebugMode(): void
-    {
-        $_ENV['APP_DEBUG'] = 'true';
-        $app = Application::create(basePath: sys_get_temp_dir());
-        $container = $this->createMock(Container::class);
-
-        $handler = new ExceptionHandler($container, $app);
-        $method = new \ReflectionMethod($handler, 'buildHtmlBody');
-
-        $html = $method->invoke($handler, new \RuntimeException('HTML test'), 503);
-
-        $this->assertStringContainsString('503', $html);
-        $this->assertStringContainsString('HTML test', $html);
-        $this->assertStringContainsString('<!DOCTYPE html>', $html);
-    }
-
-    public function testBuildHtmlBodyInProductionMode(): void
-    {
-        $_ENV['APP_DEBUG'] = 'false';
-        $app = Application::create(basePath: sys_get_temp_dir());
-        $container = $this->createMock(Container::class);
-
-        $handler = new ExceptionHandler($container, $app);
-        $method = new \ReflectionMethod($handler, 'buildHtmlBody');
-
-        $html = $method->invoke($handler, new \RuntimeException('Secret detail'), 500);
-
-        $this->assertStringNotContainsString('Secret detail', $html);
-        $this->assertStringContainsString('An unexpected error occurred', $html);
-    }
-
-    public function testIsJsonRequestDetectsJsonAccept(): void
-    {
-        $app = Application::create(basePath: sys_get_temp_dir());
-        $container = $this->createMock(Container::class);
-        $handler = new ExceptionHandler($container, $app);
-        $method = new \ReflectionMethod($handler, 'isJsonRequest');
-
-        $_SERVER['HTTP_ACCEPT'] = 'application/json';
-        $_SERVER['CONTENT_TYPE'] = '';
-        $_SERVER['HTTP_X_REQUESTED_WITH'] = '';
-        $_SERVER['REQUEST_URI'] = '/';
-
-        $this->assertTrue($method->invoke($handler));
-
-        $_SERVER['HTTP_ACCEPT'] = 'text/html';
-    }
-
-    public function testIsJsonRequestDetectsApiPrefix(): void
-    {
-        $app = Application::create(basePath: sys_get_temp_dir());
-        $container = $this->createMock(Container::class);
-        $handler = new ExceptionHandler($container, $app);
-        $method = new \ReflectionMethod($handler, 'isJsonRequest');
-
-        $_SERVER['HTTP_ACCEPT'] = 'text/html';
-        $_SERVER['CONTENT_TYPE'] = '';
-        $_SERVER['HTTP_X_REQUESTED_WITH'] = '';
-        $_SERVER['REQUEST_URI'] = '/api/v1/users';
-
-        $this->assertTrue($method->invoke($handler));
-    }
-
-    public function testIsJsonRequestFalseForHtml(): void
-    {
-        $app = Application::create(basePath: sys_get_temp_dir());
-        $container = $this->createMock(Container::class);
-        $handler = new ExceptionHandler($container, $app);
-        $method = new \ReflectionMethod($handler, 'isJsonRequest');
-
-        $_SERVER['HTTP_ACCEPT'] = 'text/html';
-        $_SERVER['CONTENT_TYPE'] = 'text/html';
-        $_SERVER['HTTP_X_REQUESTED_WITH'] = '';
-        $_SERVER['REQUEST_URI'] = '/home';
-
-        $this->assertFalse($method->invoke($handler));
-    }
-
-    protected function tearDown(): void
-    {
-        $_ENV['APP_DEBUG'] = 'true';
-        $_ENV['APP_ENV'] = 'testing';
+        return json_decode($body, true, flags: JSON_THROW_ON_ERROR);
     }
 }

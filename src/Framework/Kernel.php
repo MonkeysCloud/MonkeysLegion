@@ -7,10 +7,12 @@ namespace MonkeysLegion\Framework;
 use MonkeysLegion\Auth\Guard\AuthManager;
 use MonkeysLegion\Contracts\ResetInterface;
 use MonkeysLegion\DI\Container;
+use MonkeysLegion\Framework\Middleware\ApiProblemDetailsMiddleware;
 use MonkeysLegion\Framework\Runtime\ResettingRequestHandler;
 use MonkeysLegion\Session\SessionManager;
 use MonkeysLegion\Http\Emitter\SapiEmitter;
 use MonkeysLegion\Http\MiddlewareDispatcher;
+use MonkeysLegion\Http\Negotiation\ErrorNegotiation;
 use MonkeysLegion\Router\ControllerScanner;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -32,12 +34,19 @@ final class Kernel
 
     public function handle(): void
     {
+        $request = null;
         try {
-            $request = $this->container->get(ServerRequestInterface::class);
+            $resolved = $this->container->get(ServerRequestInterface::class);
+            if (!$resolved instanceof ServerRequestInterface) {
+                throw new \UnexpectedValueException('The HTTP request binding must provide a server request.');
+            }
+            $request = $resolved;
             $response = $this->dispatch($request);
-            $this->container->get(SapiEmitter::class)->emit($response);
+            /** @var SapiEmitter $emitter */
+            $emitter = $this->container->get(SapiEmitter::class);
+            $emitter->emit($response);
         } catch (\Throwable $e) {
-            $this->handleException($e);
+            (new ExceptionHandler($this->container, $this->app))->handle($e, $request);
         }
     }
 
@@ -68,6 +77,10 @@ final class Kernel
         if (!$this->routesLoaded) {
             $this->loadRoutes();
             $this->routesLoaded = true;
+        }
+
+        if (ApiProblemDetailsMiddleware::matchesDefaultPath($request->getUri()->getPath())) {
+            $request = $request->withAttribute(ErrorNegotiation::API_REQUEST_ATTRIBUTE, true);
         }
 
         /** @var MiddlewareDispatcher $dispatcher */
@@ -101,11 +114,5 @@ final class Kernel
                 return $this->kernel->dispatch($request);
             }
         }, $services);
-    }
-
-    private function handleException(\Throwable $e): void
-    {
-        $handler = new ExceptionHandler($this->container, $this->app);
-        $handler->handle($e);
     }
 }
