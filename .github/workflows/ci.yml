@@ -21,7 +21,6 @@ jobs:
           php-version: '8.4'
           coverage: none
           extensions: redis, pdo_sqlite
-          tools: phpstan
       - run: composer install --no-interaction --prefer-dist --no-scripts
       - run: git ls-files -z -- '*.php' | xargs -0 -n 1 php -l
       - name: PHPUnit
@@ -36,10 +35,4 @@ jobs:
             vendor/bin/phpunit --bootstrap vendor/autoload.php tests
           fi
       - name: PHPStan
-        if: ${{ !cancelled() }}
-        run: |
-          if [ -x vendor/bin/phpstan ]; then
-            vendor/bin/phpstan analyse src --level=9 --memory-limit=1G
-          else
-            phpstan analyse src --level=9 --memory-limit=1G
-          fi
+        run: vendor/bin/phpstan analyse --memory-limit=1G

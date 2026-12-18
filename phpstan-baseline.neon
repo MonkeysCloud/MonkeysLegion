@@ -1,0 +1,715 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Method MonkeysLegion\\Collection\\Cache\\Bridge\\FileCacheAdapter\:\:array\(\) has parameter \$default with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Collection/Cache/Bridge/FileCacheAdapter.php
+
+		-
+			message: '#^Method MonkeysLegion\\Collection\\Cache\\Bridge\\FileCacheAdapter\:\:array\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Collection/Cache/Bridge/FileCacheAdapter.php
+
+		-
+			message: '#^Method MonkeysLegion\\Collection\\Cache\\Bridge\\FileCacheAdapter\:\:flexible\(\) has parameter \$ttl with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/Collection/Cache/Bridge/FileCacheAdapter.php
+
+		-
+			message: '#^Parameter \#2 \$ttl of method MonkeysLegion\\Cache\\CacheStoreInterface\:\:flexible\(\) expects array\{int, int\}, array given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Collection/Cache/Bridge/FileCacheAdapter.php
+
+		-
+			message: '#^PHPDoc tag @var with type MonkeysLegion\\Config\\Providers\\ServiceProviderInterface is not subtype of native type MonkeysLegion\\Config\\Providers\\ApexProvider\|MonkeysLegion\\Config\\Providers\\AuthProvider\|MonkeysLegion\\Config\\Providers\\CacheProvider\|MonkeysLegion\\Config\\Providers\\CliProvider\|MonkeysLegion\\Config\\Providers\\DatabaseProvider\|MonkeysLegion\\Config\\Providers\\DevToolsProvider\|MonkeysLegion\\Config\\Providers\\EncryptionProvider\|MonkeysLegion\\Config\\Providers\\EventProvider\|MonkeysLegion\\Config\\Providers\\FeatureFlagsProvider\|MonkeysLegion\\Config\\Providers\\FilesProvider\|MonkeysLegion\\Config\\Providers\\HttpFactoryProvider\|MonkeysLegion\\Config\\Providers\\I18nProvider\|MonkeysLegion\\Config\\Providers\\InertiaProvider\|MonkeysLegion\\Config\\Providers\\LoggerProvider\|MonkeysLegion\\Config\\Providers\\MailProvider\|MonkeysLegion\\Config\\Providers\\MarkdownProvider\|MonkeysLegion\\Config\\Providers\\MiddlewareProvider\|MonkeysLegion\\Config\\Providers\\NotificationsProvider\|MonkeysLegion\\Config\\Providers\\OpenApiProvider\|MonkeysLegion\\Config\\Providers\\QueueProvider\|MonkeysLegion\\Config\\Providers\\RoutingProvider\|MonkeysLegion\\Config\\Providers\\ScheduleProvider\|MonkeysLegion\\Config\\Providers\\SearchProvider\|MonkeysLegion\\Config\\Providers\\SessionProvider\|MonkeysLegion\\Config\\Providers\\SocketsProvider\|MonkeysLegion\\Config\\Providers\\TelemetryProvider\|MonkeysLegion\\Config\\Providers\\TemplateProvider\|MonkeysLegion\\Config\\Providers\\ValidationProvider\|MonkeysLegion\\Config\\Providers\\ViteProvider\|MonkeysLegion\\Config\\Providers\\WebhooksProvider\.$#'
+			identifier: varTag.nativeType
+			count: 1
+			path: src/Config/AppConfig.php
+
+		-
+			message: '#^Anonymous function has invalid return type MonkeysLegion\\WebAuthn\\Contract\\ChallengeStorageInterface\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Config/Providers/AuthProvider.php
+
+		-
+			message: '#^Anonymous function should return \(MonkeysLegion\\WebAuthn\\Contract\\ChallengeStorageInterface&MonkeysLegion\\WebAuthn\\Storage\\InMemoryChallengeStorage\)\|\(MonkeysLegion\\WebAuthn\\Contract\\ChallengeStorageInterface&MonkeysLegion\\WebAuthn\\Storage\\RedisChallengeStorage\) but returns MonkeysLegion\\WebAuthn\\Storage\\InMemoryChallengeStorage\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Config/Providers/AuthProvider.php
+
+		-
+			message: '#^Anonymous function should return \(MonkeysLegion\\WebAuthn\\Contract\\ChallengeStorageInterface&MonkeysLegion\\WebAuthn\\Storage\\InMemoryChallengeStorage\)\|\(MonkeysLegion\\WebAuthn\\Contract\\ChallengeStorageInterface&MonkeysLegion\\WebAuthn\\Storage\\RedisChallengeStorage\) but returns MonkeysLegion\\WebAuthn\\Storage\\RedisChallengeStorage\.$#'
+			identifier: return.type
+			count: 1
+			path: src/Config/Providers/AuthProvider.php
+
+		-
+			message: '#^Class MonkeysLegion\\WebAuthn\\Contract\\ChallengeStorageInterface not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Config/Providers/AuthProvider.php
+
+		-
+			message: '#^Instantiated class MonkeysLegion\\WebAuthn\\Storage\\InMemoryChallengeStorage not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Config/Providers/AuthProvider.php
+
+		-
+			message: '#^Method MonkeysLegion\\Auth\\OAuth\\OAuthManager\:\:register\(\) invoked with 4 parameters, 2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/Config/Providers/AuthProvider.php
+
+		-
+			message: '#^Parameter \#2 \$provider of method MonkeysLegion\\Auth\\OAuth\\OAuthManager\:\:register\(\) expects MonkeysLegion\\Auth\\Contract\\OAuthProviderInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/AuthProvider.php
+
+		-
+			message: '#^PHPDoc tag @var with type MonkeysLegion\\Cache\\CacheStoreInterface is not subtype of native type MonkeysLegion\\Cache\\Stores\\FileStore\.$#'
+			identifier: varTag.nativeType
+			count: 1
+			path: src/Config/Providers/CacheProvider.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Config/Providers/DatabaseProvider.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: src/Config/Providers/DatabaseProvider.php
+
+		-
+			message: '#^Cannot access property \$injector on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Config/Providers/DevToolsProvider.php
+
+		-
+			message: '#^Cannot access property \$profiler on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Config/Providers/DevToolsProvider.php
+
+		-
+			message: '#^Cannot access property \$toolbar on mixed\.$#'
+			identifier: property.nonObject
+			count: 1
+			path: src/Config/Providers/DevToolsProvider.php
+
+		-
+			message: '#^Cannot call method createMiddleware\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Config/Providers/DevToolsProvider.php
+
+		-
+			message: '#^Cannot call method forCipher\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Config/Providers/EncryptionProvider.php
+
+		-
+			message: '#^Cannot call method getString\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Config/Providers/EncryptionProvider.php
+
+		-
+			message: '#^Parameter \#2 \$default of method MonkeysLegion\\Mlc\\Config\:\:getArray\(\) expects array\<string, mixed\>\|null, array\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/I18nProvider.php
+
+		-
+			message: '#^Parameter \$supportedLocales of class MonkeysLegion\\I18n\\LocaleManager constructor expects list\<string\>, array\<0\|string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/I18nProvider.php
+
+		-
+			message: '#^Class MonkeysLegion\\Inertia\\ResponseFactory does not have a constructor and must be instantiated without any parameters\.$#'
+			identifier: new.noConstructor
+			count: 1
+			path: src/Config/Providers/InertiaProvider.php
+
+		-
+			message: '#^Cannot access offset ''from'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Config/Providers/MailProvider.php
+
+		-
+			message: '#^Cannot access offset ''smtp'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Config/Providers/MailProvider.php
+
+		-
+			message: '#^Cannot access offset ''timeout'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Config/Providers/MailProvider.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 1
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Parameter \#2 \$default of method MonkeysLegion\\Mlc\\Config\:\:getArray\(\) expects array\<string, mixed\>\|null, array\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Parameter \$allowedHeaders of class MonkeysLegion\\Http\\Middleware\\CorsMiddleware constructor expects list\<string\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Parameter \$allowedIps of class MonkeysLegion\\Framework\\Middleware\\MaintenanceModeMiddleware constructor expects array\<string\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Parameter \$allowedMethods of class MonkeysLegion\\Http\\Middleware\\CorsMiddleware constructor expects list\<string\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Parameter \$allowedOrigins of class MonkeysLegion\\Http\\Middleware\\CorsMiddleware constructor expects list\<string\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Parameter \$exposedHeaders of class MonkeysLegion\\Http\\Middleware\\CorsMiddleware constructor expects list\<string\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Parameter \$protectedPatterns of class MonkeysLegion\\Http\\Middleware\\SignedUrlMiddleware constructor expects list\<string\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Parameter \$trustedProxies of class MonkeysLegion\\Http\\Middleware\\TrustedProxyMiddleware constructor expects list\<string\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/MiddlewareProvider.php
+
+		-
+			message: '#^Anonymous function has invalid return type MonkeysLegion\\Notifications\\NotificationDispatcher\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Config/Providers/NotificationsProvider.php
+
+		-
+			message: '#^Class MonkeysLegion\\Http\\Client\\HttpClientInterface not found\.$#'
+			identifier: class.notFound
+			count: 6
+			path: src/Config/Providers/NotificationsProvider.php
+
+		-
+			message: '#^Class MonkeysLegion\\Notifications\\Channels\\MailChannel constructor invoked with 1 parameter, 2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/Config/Providers/NotificationsProvider.php
+
+		-
+			message: '#^Class MonkeysLegion\\Notifications\\Channels\\SlackChannel does not have a constructor and must be instantiated without any parameters\.$#'
+			identifier: new.noConstructor
+			count: 1
+			path: src/Config/Providers/NotificationsProvider.php
+
+		-
+			message: '#^Class MonkeysLegion\\Notifications\\Channels\\TeamsChannel does not have a constructor and must be instantiated without any parameters\.$#'
+			identifier: new.noConstructor
+			count: 1
+			path: src/Config/Providers/NotificationsProvider.php
+
+		-
+			message: '#^Class MonkeysLegion\\Notifications\\NotificationDispatcher not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Config/Providers/NotificationsProvider.php
+
+		-
+			message: '#^Instantiated class MonkeysLegion\\Notifications\\NotificationDispatcher not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: src/Config/Providers/NotificationsProvider.php
+
+		-
+			message: '#^Parameter \#2 \$default of method MonkeysLegion\\Mlc\\Config\:\:getArray\(\) expects array\<string, mixed\>\|null, array\<int, string\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/NotificationsProvider.php
+
+		-
+			message: '#^Parameter \$servers of class MonkeysLegion\\OpenApi\\OpenApiGenerator constructor expects list\<array\{url\: string, description\?\: string\}\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/OpenApiProvider.php
+
+		-
+			message: '#^Parameter \#1 \$middleware of method MonkeysLegion\\Router\\Router\:\:addGlobalMiddleware\(\) expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/RoutingProvider.php
+
+		-
+			message: '#^Parameter \#2 \$middleware of method MonkeysLegion\\Router\\Router\:\:registerMiddlewareGroup\(\) expects list\<string\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/RoutingProvider.php
+
+		-
+			message: '#^Class MonkeysLegion\\Schedule\\Monitor\\ScheduleMonitor does not have a constructor and must be instantiated without any parameters\.$#'
+			identifier: new.noConstructor
+			count: 1
+			path: src/Config/Providers/ScheduleProvider.php
+
+		-
+			message: '#^Parameter \#1 \$config of class MonkeysLegion\\Search\\SearchManager constructor expects array\<string, mixed\>, MonkeysLegion\\Search\\Engines\\DatabaseEngine\|MonkeysLegion\\Search\\Engines\\MeilisearchEngine\|MonkeysLegion\\Search\\Engines\\NullEngine given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SearchProvider.php
+
+		-
+			message: '#^Parameter \$except of class MonkeysLegion\\Http\\Middleware\\SessionCsrfMiddleware constructor expects list\<string\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SessionProvider.php
+
+		-
+			message: '#^Cannot call method make\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \#1 \$allowedOrigins of class MonkeysLegion\\Sockets\\Handshake\\AllowedOriginsMiddleware constructor expects array\<string\>, array\<mixed, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \#1 \$driver of method MonkeysLegion\\Sockets\\Server\\WebSocketServer\:\:setDriver\(\) expects MonkeysLegion\\Sockets\\Contracts\\DriverInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \#1 \$negotiator of method MonkeysLegion\\Sockets\\Service\\DriverFactory\:\:setNegotiator\(\) expects MonkeysLegion\\Sockets\\Handshake\\HandshakeNegotiator, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \#1 \$registry of method MonkeysLegion\\Sockets\\Service\\DriverFactory\:\:setRegistry\(\) expects MonkeysLegion\\Sockets\\Contracts\\ConnectionRegistryInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$broadcaster of class MonkeysLegion\\Sockets\\Server\\WebSocketServer constructor expects MonkeysLegion\\Sockets\\Contracts\\BroadcasterInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$broadcaster of class MonkeysLegion\\Sockets\\Service\\RoomManager constructor expects MonkeysLegion\\Sockets\\Contracts\\BroadcasterInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$channel of class MonkeysLegion\\Sockets\\Broadcast\\RedisBroadcaster constructor expects string, string\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$formatter of class MonkeysLegion\\Sockets\\Server\\WebSocketServer constructor expects MonkeysLegion\\Sockets\\Contracts\\FormatterInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$pipeline of class MonkeysLegion\\Sockets\\Handshake\\HandshakeNegotiator constructor expects MonkeysLegion\\Sockets\\Handshake\\MiddlewarePipeline\|null, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$redis of class MonkeysLegion\\Sockets\\Broadcast\\RedisBroadcaster constructor expects MonkeysLegion\\Sockets\\Contracts\\RedisClientInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$redis of class MonkeysLegion\\Sockets\\Registry\\PhpRedisClient constructor expects Redis, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$redis of class MonkeysLegion\\Sockets\\Registry\\RedisConnectionRegistry constructor expects MonkeysLegion\\Sockets\\Contracts\\RedisClientInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$registry of class MonkeysLegion\\Sockets\\Server\\WebSocketServer constructor expects MonkeysLegion\\Sockets\\Contracts\\ConnectionRegistryInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$registry of class MonkeysLegion\\Sockets\\Service\\HeartbeatManager constructor expects MonkeysLegion\\Sockets\\Contracts\\ConnectionRegistryInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Parameter \$registry of class MonkeysLegion\\Sockets\\Service\\RoomManager constructor expects MonkeysLegion\\Sockets\\Contracts\\ConnectionRegistryInterface, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Config/Providers/SocketsProvider.php
+
+		-
+			message: '#^Class MonkeysLegion\\Vite\\ViteDirective constructor invoked with 1 parameter, 2 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: src/Config/Providers/ViteProvider.php
+
+		-
+			message: '#^Missing parameter \$publicPath \(string\) in call to MonkeysLegion\\Vite\\ViteService constructor\.$#'
+			identifier: argument.missing
+			count: 1
+			path: src/Config/Providers/ViteProvider.php
+
+		-
+			message: '#^Unknown parameter \$basePath in call to MonkeysLegion\\Vite\\ViteService constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: src/Config/Providers/ViteProvider.php
+
+		-
+			message: '#^Unknown parameter \$hotFile in call to MonkeysLegion\\Vite\\ViteService constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: src/Config/Providers/ViteProvider.php
+
+		-
+			message: '#^Unknown parameter \$manifest in call to MonkeysLegion\\Vite\\ViteService constructor\.$#'
+			identifier: argument.unknown
+			count: 1
+			path: src/Config/Providers/ViteProvider.php
+
+		-
+			message: '#^Method MonkeysLegion\\DI\\CompiledContainerCache\:\:load\(\) should return array\<string, mixed\>\|null but returns array\<mixed, mixed\>\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: src/DI/CompiledContainerCache.php
+
+		-
+			message: '#^Call to an undefined static method MonkeysLegion\\Cli\\CliKernel\:\:runConfigCacheCommand\(\)\.$#'
+			identifier: staticMethod.notFound
+			count: 1
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Call to function is_callable\(\) with array\{''MonkeysLegion\\\\Cli\\\\CliKernel'', ''runConfigCacheComma…''\} will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Cannot access offset ''monkeyslegion'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Cannot access offset ''providers'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Instanceof between object and MonkeysLegion\\Config\\Providers\\ServiceProviderInterface will always evaluate to false\.$#'
+			identifier: instanceof.alwaysFalse
+			count: 1
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Parameter \#1 \$argv of method MonkeysLegion\\Cli\\CliKernel\:\:run\(\) expects list\<string\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Parameter \#1 \$class of function class_exists expects string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Parameter \#1 \$defs of method MonkeysLegion\\DI\\ContainerBuilder\:\:addDefinitions\(\) expects array\<string, \(callable\(\)\: mixed\)\|object\>, array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Parameter \#1 \$defs of method MonkeysLegion\\DI\\ContainerBuilder\:\:addDefinitions\(\) expects array\<string, \(callable\(\)\: mixed\)\|object\>, non\-empty\-array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 2
+			path: src/Framework/Application.php
+
+		-
+			message: '#^Cannot cast mixed to float\.$#'
+			identifier: cast.double
+			count: 1
+			path: src/Framework/Auth/DatabaseUserProvider.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Framework/Auth/DatabaseUserProvider.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 4
+			path: src/Framework/Auth/DatabaseUserProvider.php
+
+		-
+			message: '#^Parameter \#1 \$id of method MonkeysLegion\\Framework\\Auth\\DatabaseUserProvider\:\:findById\(\) expects int\|string, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/Framework/Auth/DatabaseUserProvider.php
+
+		-
+			message: '#^Cannot call method getResettableGuards\(\) on mixed\.$#'
+			identifier: method.nonObject
+			count: 1
+			path: src/Framework/Kernel.php
+
+		-
+			message: '#^Cannot cast mixed to int\.$#'
+			identifier: cast.int
+			count: 1
+			path: src/Framework/Middleware/MaintenanceModeMiddleware.php
+
+		-
+			message: '#^Method MonkeysLegion\\Framework\\Provider\\ProviderScanner\:\:topologicalSort\(\) should return array\<class\-string\> but returns list\<string\>\.$#'
+			identifier: return.type
+			count: 2
+			path: src/Framework/Provider/ProviderScanner.php
+
+		-
+			message: '#^Access to undefined constant Redis\:\:MULTI\.$#'
+			identifier: classConstant.notFound
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:del\(\) has parameter \$key with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:eval\(\) has parameter \$args with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:evalSha\(\) has parameter \$args with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:exec\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:hGetAll\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:hKeys\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:hMGet\(\) has parameter \$keys with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:hMGet\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:hMSet\(\) has parameter \$key_values with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:hScan\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:hVals\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:info\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:keys\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:lRange\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:mget\(\) has parameter \$keys with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:mget\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:mset\(\) has parameter \$key_values with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:msetnx\(\) has parameter \$key_values with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:psubscribe\(\) has parameter \$patterns with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:sMembers\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:sScan\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:scan\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:subscribe\(\) has parameter \$channels with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:time\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:unlink\(\) has parameter \$key with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:zRange\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:zRevRange\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
+
+		-
+			message: '#^Method Redis\:\:zScan\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: src/stubs/redis.php
