@@ -17,8 +17,8 @@ use MonkeysLegion\Http\Middleware\ErrorHandlerMiddleware;
 use MonkeysLegion\Http\Negotiation\ErrorNegotiation;
 use MonkeysLegion\Mlc\Config;
 use MonkeysLegion\Router\Router;
+use MonkeysLegion\Testing\WorkerTestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
@@ -26,7 +26,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
-final class ProblemDetailsIntegrationTest extends TestCase
+final class ProblemDetailsIntegrationTest extends WorkerTestCase
 {
     #[DataProvider('requests')]
     public function testExceptionFormatThroughFrameworkPipeline(string $target, string $accept, bool $problem): void
@@ -75,18 +75,36 @@ final class ProblemDetailsIntegrationTest extends TestCase
                 throw new \RuntimeException('private route middleware error', $marked ? 409 : 418);
             }
         };
-        $container = self::container(['route-failure'], ['route-failure' => $failure]);
-        $router = $container->get(Router::class);
-        $router->group()->prefix('/v3')->middleware('api')->get('/widgets', static fn () => Response::text('Unreachable'));
-        $router->get('/web', static fn (): never => throw new \RuntimeException('private web error', 503));
-        $kernel = new Kernel($container, Application::create(__DIR__));
-        $request = self::request('/v3/widgets', 'text/html');
+        $this->assertRequestIsolation(
+            boot: function () use ($failure): RequestHandlerInterface {
+                $container = self::container(['route-failure'], ['route-failure' => clone $failure], debug: false);
+                $router = $container->get(Router::class);
+                $router->group()->prefix('/v3')->middleware('api')->get('/widgets', static fn () => Response::text('Unreachable'));
+                $router->get('/web', static fn (): never => throw new \RuntimeException('private web error', 503));
+                $kernel = new Kernel($container, Application::create(__DIR__));
 
-        self::assertProblem($kernel->dispatch($request), 409);
-        self::assertNull($request->getAttribute(ErrorNegotiation::API_REQUEST_ATTRIBUTE));
-        $web = $kernel->dispatch($request->withUri(new Uri('/web')));
-        self::assertSame(503, $web->getStatusCode());
-        self::assertStringStartsWith('text/html', $web->getHeaderLine('Content-Type'));
+                $handler = $this->createStub(RequestHandlerInterface::class);
+                $handler->method('handle')->willReturnCallback(static function (ServerRequestInterface $request) use ($kernel): ResponseInterface {
+                    $response = $kernel->dispatch($request);
+                    self::assertNull($request->getAttribute(ErrorNegotiation::API_REQUEST_ATTRIBUTE));
+                    if ($request->getUri()->getPath() === '/v3/widgets') {
+                        self::assertProblem($response, 409);
+                    }
+
+                    return $response;
+                });
+
+                return $handler;
+            },
+            first: static fn () => self::request('/v3/widgets', 'text/html'),
+            second: static fn () => self::request('/web', 'text/html'),
+            observe: static function (ResponseInterface $web): array {
+                self::assertSame(503, $web->getStatusCode());
+                self::assertStringStartsWith('text/html', $web->getHeaderLine('Content-Type'));
+
+                return ['status' => $web->getStatusCode(), 'headers' => $web->getHeaders(), 'body' => (string) $web->getBody()];
+            },
+        );
     }
 
     public function testConventionalApiPathIsMarkedBeforeGlobalMiddlewareThrows(): void
@@ -130,13 +148,13 @@ final class ProblemDetailsIntegrationTest extends TestCase
         ]);
     }
 
-    private static function container(array $api = [], array $bindings = [], array $global = []): Container
+    private static function container(array $api = [], array $bindings = [], array $global = [], bool $debug = true): Container
     {
         return new Container([
             ...(new MiddlewareProvider())->getDefinitions(),
             ...(new RoutingProvider())->getDefinitions(),
             Config::class => new Config([
-                'app' => ['debug' => true],
+                'app' => ['debug' => $debug],
                 'middleware' => ['global' => [ErrorHandlerMiddleware::class, ...$global]],
                 'routing' => $api === [] ? [] : ['middleware_groups' => ['api' => $api]],
             ]),
