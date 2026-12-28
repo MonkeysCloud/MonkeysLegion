@@ -26,6 +26,8 @@ final class FrameworkConfigSchemaTest extends TestCase
                 self::markTestSkipped('Set ML_SKELETON_ROOT to a Phase 1 skeleton checkout.');
             }
         }
+        $root = realpath($root);
+        self::assertNotFalse($root, 'ML_SKELETON_ROOT must identify an existing checkout.');
         $configDir = $root . '/config';
         $files = glob($configDir . '/*.mlc');
         self::assertIsArray($files);
@@ -62,6 +64,37 @@ final class FrameworkConfigSchemaTest extends TestCase
         self::assertTrue($merged['logging']['structured']);
         self::assertNull($merged['app']['key']);
         self::assertNull($merged['auth']['jwt_secret']);
+    }
+
+    public function testLiteralProviderConfigReadsAreDeclaredOrExplicitlyOpen(): void
+    {
+        $schema = FrameworkConfigSchema::create(true)->toJsonSchema();
+        // Logger handlers support both strings and objects; the schema has no union field.
+        $openPaths = ['logging.handlers'];
+        $files = glob(__DIR__ . '/../../src/Config/Providers/*Provider.php');
+        self::assertNotFalse($files);
+        $count = 0;
+        foreach ($files as $file) {
+            $source = file_get_contents($file);
+            self::assertNotFalse($source);
+            preg_match_all(
+                '~\$(?:mlc|config)->get(?:String|Int|Bool|Float|Array)?\(\s*([\x22\x27])([\w.-]+)\1~',
+                $source,
+                $matches,
+            );
+            foreach (array_unique($matches[2]) as $path) {
+                $count++;
+                if (in_array($path, $openPaths, true)) {
+                    continue;
+                }
+                $node = $schema;
+                foreach (explode('.', $path) as $part) {
+                    $node = $node['properties']->{$part} ?? null;
+                    self::assertIsArray($node, basename($file) . " reads undeclared config path {$path}");
+                }
+            }
+        }
+        self::assertGreaterThan(100, $count);
     }
 
     /**
@@ -113,6 +146,8 @@ final class FrameworkConfigSchemaTest extends TestCase
             ['database' => ['connections' => ['mysql' => ['hst' => 'localhost']]]],
             '/database/connections/mysql/hst',
         ];
+        yield 'locale options' => [['i18n' => ['suppported_locales' => []]], '/i18n/suppported_locales'];
+        yield 'routing options' => [['routing' => ['global_midleware' => []]], '/routing/global_midleware'];
         yield 'list element' => [['openapi' => ['servers' => [['urll' => '/']]]], '/openapi/servers/0/urll'];
     }
 
@@ -122,6 +157,9 @@ final class FrameworkConfigSchemaTest extends TestCase
         self::assertSame([], $schema->validate([]));
         self::assertSame([], $schema->validate([
             'application' => ['custom_field' => 'value'],
+            'apex' => ['provider' => 'openai'],
+            'i18n' => ['locale' => 'fr', 'fallback' => 'en', 'path' => 'lang', 'supported_locales' => ['en', 'fr']],
+            'routing' => ['global_middleware' => ['language'], 'middleware_groups' => ['project' => ['auth']]],
             'app' => ['key' => null],
             'cors' => ['allow_origin' => [], 'allow_credentials' => false],
             'security' => [

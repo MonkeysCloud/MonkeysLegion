@@ -146,6 +146,7 @@ final class FrameworkConfigSchema
                 'auth' => $object(['username' => $text, 'password' => $optionalText]),
                 'api_key' => $optionalText,
                 'base_url' => $text,
+                'provider' => $text,
                 'timeout' => $duration,
                 'retries' => $count,
                 'model' => $text,
@@ -330,6 +331,12 @@ final class FrameworkConfigSchema
                 'logging' => $object(['enabled' => $flag, 'level' => $text, 'body_limit' => $count]),
                 'rate_limit' => $object(['max_per_second' => $duration]),
             ]),
+            'i18n' => $object([
+                'locale' => $text,
+                'fallback' => $text,
+                'path' => $text,
+                'supported_locales' => $strings,
+            ]),
             'inertia' => $object(['root_view' => $text, 'ssr' => $object(['enabled' => $flag, 'url' => $text])]),
             // Both logging.mlc and observability.mlc contribute here. Keep the
             // container open for provider extensions such as handlers, whose
@@ -487,6 +494,11 @@ final class FrameworkConfigSchema
             ]),
             'rate_limit' => $object(['max_requests' => $positive, 'window_seconds' => $positive]),
             'redis' => $object($redis),
+            'routing' => $object([
+                'global_middleware' => $strings,
+                // Custom group names are supported; validate the conventional names.
+                'middleware_groups' => $map(['web' => $strings, 'api' => $strings]),
+            ]),
             'search' => $object([
                 'driver' => $optionalText,
                 'meilisearch' => $object(['host' => $text, 'key' => $optionalText]),
