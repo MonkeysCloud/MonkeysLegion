@@ -32,7 +32,7 @@
         "monkeyscloud/monkeyslegion-notifications": "^1.1",
         "monkeyscloud/monkeyslegion-openapi": "^1.1",
         "monkeyscloud/monkeyslegion-query": "^2.1",
-        "monkeyscloud/monkeyslegion-queue": "^2.0",
+        "monkeyscloud/monkeyslegion-queue": "^2.0.3",
         "monkeyscloud/monkeyslegion-resources": "^2.0",
         "monkeyscloud/monkeyslegion-router": "^2.2",
         "monkeyscloud/monkeyslegion-schedule": "^1.2",
@@ -48,7 +48,7 @@
     },
     "require-dev": {
         "monkeyscloud/monkeyslegion-testing": "^1.1",
-        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan": "^2.4.1",
         "phpunit/phpunit": "^11.0"
     },
     "autoload": {
