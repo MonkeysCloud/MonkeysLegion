@@ -82,7 +82,7 @@
 | `monkeyslegion-telemetry` | ^2.0 | Metrics, distributed tracing, request middleware |
 | `monkeyslegion-files` | ^2.0 | File storage, image processing, garbage collection |
 | `monkeyslegion-mlc` | ^3.2 | MLC config parser with env interpolation |
-| `monkeyslegion-cli` | ^2.0 | CLI kernel with attribute-discovered commands |
+| `monkeyslegion-cli` | ^2.9 | CLI kernel with attribute-discovered commands and managed ML Boost recipes |
 | `monkeyslegion-apex` | ^1.0 | AI/ML abstraction: OpenAI, cost tracking |
 | `monkeyslegion-openapi` | ^1.0 | Auto-generated OpenAPI v3 documentation |
 | `monkeyslegion-dev-server` | ^1.0 | Built-in development server |
