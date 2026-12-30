@@ -108,6 +108,10 @@ composer create-project monkeyscloud/monkeyslegion my-app
 composer require monkeyscloud/monkeyslegion
 ```
 
+### Opt-in slim profile
+
+For a new stateless HTTP service, use the [slim Composer project profile](profiles/slim/README.md). It boots with published routing, HTTP, and DI components without installing the full `monkeyscloud/monkeyslegion` package. The standard installation and its dependencies are unchanged.
+
 ### Project Structure
 
 ```

@@ -52,13 +52,44 @@ jobs:
           fi
       - name: PHPStan
         run: vendor/bin/phpstan analyse --memory-limit=1G
+  slim-profile:
+    name: Slim profile (${{ matrix.php }}, ${{ matrix.dependencies }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.4', '8.5']
+        dependencies: [lowest, highest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: Install and boot a standalone slim project
+        env:
+          DEPENDENCIES: ${{ matrix.dependencies }}
+        run: |
+          app=$(mktemp -d)
+          cp -R profiles/slim/. "$app/"
+          cd "$app"
+          composer validate --strict
+          flags=()
+          if [[ "$DEPENDENCIES" == 'lowest' ]]; then
+            flags+=(--prefer-lowest --prefer-stable)
+          fi
+          composer update --no-dev --no-interaction --prefer-dist --no-scripts "${flags[@]}"
+          composer audit --locked --no-dev
+          composer check-platform-reqs --no-dev
+          composer test
   quality-gate:
     name: Framework quality gate
-    needs: checks
+    needs: [checks, slim-profile]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
       - name: Require every PHP and dependency combination
         env:
           CHECKS_RESULT: ${{ needs.checks.result }}
-        run: test "$CHECKS_RESULT" = success
+          SLIM_RESULT: ${{ needs.slim-profile.result }}
+        run: test "$CHECKS_RESULT" = success && test "$SLIM_RESULT" = success
