@@ -21,7 +21,6 @@ use MonkeysLegion\Config\Providers\LoggerProvider;
 use MonkeysLegion\Config\Providers\MailProvider;
 use MonkeysLegion\Config\Providers\MarkdownProvider;
 use MonkeysLegion\Config\Providers\MiddlewareProvider;
-use MonkeysLegion\Config\Providers\NotificationsProvider;
 use MonkeysLegion\Config\Providers\OpenApiProvider;
 use MonkeysLegion\Config\Providers\QueueProvider;
 use MonkeysLegion\Config\Providers\RoutingProvider;
@@ -70,7 +69,7 @@ final class AppConfig
         WebhooksProvider::class,
         MarkdownProvider::class,
         SearchProvider::class,
-        NotificationsProvider::class,
+        TemplateProvider::class,
 
         // ─── HTTP-only ──────────────────────────────────────────────
         HttpFactoryProvider::class,
@@ -78,7 +77,6 @@ final class AppConfig
         SessionProvider::class,
         AuthProvider::class,
         MiddlewareProvider::class,
-        TemplateProvider::class,
         OpenApiProvider::class,
         DevToolsProvider::class,
         InertiaProvider::class,
@@ -100,7 +98,6 @@ final class AppConfig
         $definitions = [];
 
         foreach (self::PROVIDERS as $providerClass) {
-            /** @var ServiceProviderInterface $provider */
             $provider = new $providerClass();
 
             $providerContext = $provider->context();

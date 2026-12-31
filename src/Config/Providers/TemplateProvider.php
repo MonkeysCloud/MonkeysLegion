@@ -13,15 +13,10 @@ use MonkeysLegion\Template\Renderer;
 /**
  * Template engine provider (parser, compiler, loader, renderer).
  *
- * HTTP-only context.
+ * Also used by CLI commands and queue workers rendering mail views.
  */
 final class TemplateProvider extends AbstractServiceProvider
 {
-    public function context(): string
-    {
-        return 'http';
-    }
-
     public function getDefinitions(): array
     {
         return [
