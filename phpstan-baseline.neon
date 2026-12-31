@@ -25,12 +25,6 @@ parameters:
 			path: src/Collection/Cache/Bridge/FileCacheAdapter.php
 
 		-
-			message: '#^PHPDoc tag @var with type MonkeysLegion\\Config\\Providers\\ServiceProviderInterface is not subtype of native type MonkeysLegion\\Config\\Providers\\ApexProvider\|MonkeysLegion\\Config\\Providers\\AuthProvider\|MonkeysLegion\\Config\\Providers\\CacheProvider\|MonkeysLegion\\Config\\Providers\\CliProvider\|MonkeysLegion\\Config\\Providers\\DatabaseProvider\|MonkeysLegion\\Config\\Providers\\DevToolsProvider\|MonkeysLegion\\Config\\Providers\\EncryptionProvider\|MonkeysLegion\\Config\\Providers\\EventProvider\|MonkeysLegion\\Config\\Providers\\FeatureFlagsProvider\|MonkeysLegion\\Config\\Providers\\FilesProvider\|MonkeysLegion\\Config\\Providers\\HttpFactoryProvider\|MonkeysLegion\\Config\\Providers\\I18nProvider\|MonkeysLegion\\Config\\Providers\\InertiaProvider\|MonkeysLegion\\Config\\Providers\\LoggerProvider\|MonkeysLegion\\Config\\Providers\\MailProvider\|MonkeysLegion\\Config\\Providers\\MarkdownProvider\|MonkeysLegion\\Config\\Providers\\MiddlewareProvider\|MonkeysLegion\\Config\\Providers\\NotificationsProvider\|MonkeysLegion\\Config\\Providers\\OpenApiProvider\|MonkeysLegion\\Config\\Providers\\QueueProvider\|MonkeysLegion\\Config\\Providers\\RoutingProvider\|MonkeysLegion\\Config\\Providers\\ScheduleProvider\|MonkeysLegion\\Config\\Providers\\SearchProvider\|MonkeysLegion\\Config\\Providers\\SessionProvider\|MonkeysLegion\\Config\\Providers\\SocketsProvider\|MonkeysLegion\\Config\\Providers\\TelemetryProvider\|MonkeysLegion\\Config\\Providers\\TemplateProvider\|MonkeysLegion\\Config\\Providers\\ValidationProvider\|MonkeysLegion\\Config\\Providers\\ViteProvider\|MonkeysLegion\\Config\\Providers\\WebhooksProvider\.$#'
-			identifier: varTag.nativeType
-			count: 1
-			path: src/Config/AppConfig.php
-
-		-
 			message: '#^Anonymous function has invalid return type MonkeysLegion\\WebAuthn\\Contract\\ChallengeStorageInterface\.$#'
 			identifier: class.notFound
 			count: 1
@@ -221,54 +215,6 @@ parameters:
 			identifier: argument.type
 			count: 1
 			path: src/Config/Providers/MiddlewareProvider.php
-
-		-
-			message: '#^Anonymous function has invalid return type MonkeysLegion\\Notifications\\NotificationDispatcher\.$#'
-			identifier: class.notFound
-			count: 1
-			path: src/Config/Providers/NotificationsProvider.php
-
-		-
-			message: '#^Class MonkeysLegion\\Http\\Client\\HttpClientInterface not found\.$#'
-			identifier: class.notFound
-			count: 6
-			path: src/Config/Providers/NotificationsProvider.php
-
-		-
-			message: '#^Class MonkeysLegion\\Notifications\\Channels\\MailChannel constructor invoked with 1 parameter, 2 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: src/Config/Providers/NotificationsProvider.php
-
-		-
-			message: '#^Class MonkeysLegion\\Notifications\\Channels\\SlackChannel does not have a constructor and must be instantiated without any parameters\.$#'
-			identifier: new.noConstructor
-			count: 1
-			path: src/Config/Providers/NotificationsProvider.php
-
-		-
-			message: '#^Class MonkeysLegion\\Notifications\\Channels\\TeamsChannel does not have a constructor and must be instantiated without any parameters\.$#'
-			identifier: new.noConstructor
-			count: 1
-			path: src/Config/Providers/NotificationsProvider.php
-
-		-
-			message: '#^Class MonkeysLegion\\Notifications\\NotificationDispatcher not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: src/Config/Providers/NotificationsProvider.php
-
-		-
-			message: '#^Instantiated class MonkeysLegion\\Notifications\\NotificationDispatcher not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: src/Config/Providers/NotificationsProvider.php
-
-		-
-			message: '#^Parameter \#2 \$default of method MonkeysLegion\\Mlc\\Config\:\:getArray\(\) expects array\<string, mixed\>\|null, array\<int, string\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Config/Providers/NotificationsProvider.php
 
 		-
 			message: '#^Parameter \$servers of class MonkeysLegion\\OpenApi\\OpenApiGenerator constructor expects list\<array\{url\: string, description\?\: string\}\>, array\<string, mixed\> given\.$#'

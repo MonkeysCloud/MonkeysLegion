@@ -102,7 +102,6 @@ final class ProviderDefinitionsTest extends TestCase
         yield 'Routing'      => [RoutingProvider::class];
         yield 'Session'      => [SessionProvider::class];
         yield 'Middleware'    => [MiddlewareProvider::class];
-        yield 'Template'     => [TemplateProvider::class];
         yield 'OpenApi'      => [OpenApiProvider::class];
     }
 
@@ -148,6 +147,7 @@ final class ProviderDefinitionsTest extends TestCase
         yield 'Apex'        => [ApexProvider::class];
         yield 'Auth'        => [AuthProvider::class];
         yield 'HttpFactory'  => [HttpFactoryProvider::class];
+        yield 'Template'     => [TemplateProvider::class];
     }
 
     // ── Definitions are non-empty arrays ────────────────────────

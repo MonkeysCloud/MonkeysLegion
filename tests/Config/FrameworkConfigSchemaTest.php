@@ -106,7 +106,8 @@ final class FrameworkConfigSchemaTest extends TestCase
      */
     private function assertCovered(array $data, array $schema, string $path, string $source): void
     {
-        if (in_array($path, ['/security/csp/directives', '/mcp/scan'], true)) {
+        if (in_array($path, ['/security/csp/directives', '/mcp/scan'], true)
+            || preg_match('~^/database/connections/[^/]+/dsn$~D', $path) === 1) {
             self::assertSame('object', $schema['type']);
             return;
         }

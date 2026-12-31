@@ -49,8 +49,8 @@ final class AppConfigTest extends TestCase
 
         $definitions = $config('cli');
 
-        // Schedule is CLI-only
         $this->assertArrayHasKey(\MonkeysLegion\Schedule\Schedule::class, $definitions);
+        $this->assertArrayHasKey(\MonkeysLegion\Template\Renderer::class, $definitions);
     }
 
     public function testInvokeIncludesCoreProviders(): void
