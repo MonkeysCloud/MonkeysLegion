@@ -134,6 +134,41 @@ final class ConfigLoaderTest extends TestCase
     }
 
     #[BackupGlobals(true)]
+    public function testExplicitNotificationEnvReferencesPreserveText(): void
+    {
+        $_ENV['APP_ENV'] = 'production';
+        $_ENV['TWILIO_FROM'] = '+15005550006';
+        $_ENV['VONAGE_API_KEY'] = 'different';
+        $_ENV['CUSTOM_VONAGE_KEY'] = '0012345';
+        $_ENV['FCM_CREDENTIALS'] = '{"project_id":"fixture"}';
+        file_put_contents($this->configDir . '/notifications.mlc', <<<'MLC'
+            notifications {
+                sms {
+                    twilio {
+                        from = ${TWILIO_FROM}
+                    }
+                    vonage {
+                        api_key = env(CUSTOM_VONAGE_KEY)
+                    }
+                }
+                push {
+                    fcm {
+                        credentials = ${FCM_CREDENTIALS}
+                    }
+                }
+            }
+            MLC);
+
+        ConfigLoader::compile($this->configDir);
+        foreach ([false, true] as $useCache) {
+            $config = ConfigLoader::loadMlc($this->configDir, $useCache);
+            self::assertSame('+15005550006', $config->get('notifications.sms.twilio.from'));
+            self::assertSame('0012345', $config->get('notifications.sms.vonage.api_key'));
+            self::assertSame('{"project_id":"fixture"}', $config->get('notifications.push.fcm.credentials'));
+        }
+    }
+
+    #[BackupGlobals(true)]
     public function testInvalidSourcesDoNotCreateOrOverwriteACache(): void
     {
         $_ENV['APP_ENV'] = 'production';
