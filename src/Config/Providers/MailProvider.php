@@ -34,17 +34,10 @@ final class MailProvider extends AbstractServiceProvider
         return [
             /* Transport — resolved via MailerFactory::make() */
             TransportInterface::class => static function ($c): TransportInterface {
-                /** @var MlcConfig $mlc */
-                $mlc = $c->get(MlcConfig::class);
-                $config = $mlc->getArray('mail', []) ?? [];
                 $logger = $c->has(Logger::class)
                     ? $c->get(Logger::class) : null;
 
-                if (($config['driver'] ?? null) === 'smtp' && isset($config['drivers']['smtp'])) {
-                    $config['drivers']['smtp']['from'] ??= $config['from'] ?? [];
-                    $config['drivers']['smtp']['timeout'] ??= 30;
-                }
-                return MailerFactory::make($config, $logger);
+                return MailerFactory::make(self::mailConfig($c->get(MlcConfig::class)), $logger);
             },
 
             /* Rate limiter (file-based, per-app key) */
@@ -62,34 +55,38 @@ final class MailProvider extends AbstractServiceProvider
 
             /* Factory — enables runtime driver switching */
             MailerFactory::class => static function ($c): MailerFactory {
-                /** @var MlcConfig $mlc */
-                $mlc = $c->get(MlcConfig::class);
-                $config = $mlc->getArray('mail', []) ?? [];
-
                 return new MailerFactory(
                     logger: $c->get(Logger::class),
-                    config: $config,
+                    config: self::mailConfig($c->get(MlcConfig::class)),
                     container: Container::instance(),
                 );
             },
 
             /* Mailer — the main entry point for sending / queuing mail */
             Mailer::class => static function ($c): Mailer {
-                /** @var MlcConfig $mlc */
-                $mlc = $c->get(MlcConfig::class);
-                $config = $mlc->getArray('mail', []) ?? [];
-
                 return new Mailer(
                     driver: $c->get(TransportInterface::class),
                     rateLimiter: $c->get(RateLimiter::class),
                     dispatcher: $c->get(QueueDispatcherInterface::class),
                     logger: $c->has(Logger::class)
                         ? $c->get(Logger::class) : null,
-                    rawConfig: $config,
+                    rawConfig: self::mailConfig($c->get(MlcConfig::class)),
                     eventDispatcher: $c->has(EventDispatcherInterface::class)
                         ? $c->get(EventDispatcherInterface::class) : null,
                 );
             },
         ];
+    }
+
+    /** @return array<string, mixed> */
+    private static function mailConfig(MlcConfig $mlc): array
+    {
+        $config = $mlc->getArray('mail', []) ?? [];
+        if (is_array($config['drivers']['smtp'] ?? null)) {
+            $config['drivers']['smtp']['from'] ??= $config['from'] ?? [];
+            $config['drivers']['smtp']['timeout'] ??= 30;
+        }
+
+        return $config;
     }
 }
