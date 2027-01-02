@@ -23,6 +23,13 @@ use MonkeysLegion\Mlc\Parsers\MlcParser;
  */
 final class ConfigLoader
 {
+    private const array NOTIFICATION_ENV_FIELDS = [
+        ['sms', 'twilio', ['account_sid' => 'TWILIO_ACCOUNT_SID', 'auth_token' => 'TWILIO_AUTH_TOKEN', 'from' => 'TWILIO_FROM']],
+        ['sms', 'vonage', ['api_key' => 'VONAGE_API_KEY', 'api_secret' => 'VONAGE_API_SECRET', 'from' => 'VONAGE_FROM']],
+        ['push', 'fcm', ['credentials' => 'FCM_CREDENTIALS']],
+        ['push', 'apns', ['team_id' => 'APNS_TEAM_ID', 'key_id' => 'APNS_KEY_ID', 'topic' => 'APNS_TOPIC', 'private_key' => 'APNS_PRIVATE_KEY']],
+    ];
+
     /**
      * Load all MLC configuration files from the given directory.
      */
@@ -107,9 +114,17 @@ final class ConfigLoader
     {
         $rootPath = dirname($configDir);
 
+        $rawEnvPaths = [];
+        foreach (self::NOTIFICATION_ENV_FIELDS as [$channel, $provider, $fields]) {
+            foreach (array_keys($fields) as $field) {
+                $rawEnvPaths[] = "notifications.{$channel}.{$provider}.{$field}";
+            }
+        }
+
         $parser = new MlcParser(
             envBootstrapper: $envManager,
             root: $rootPath,
+            rawEnvPaths: $rawEnvPaths,
         );
 
         $loader = new Loader(
@@ -119,20 +134,13 @@ final class ConfigLoader
 
         $data = $loader->load($names, useCache: false)->toArray();
 
-        // MLC coerces env references to native types, which can strip a phone
-        // number's "+" or the leading zeros in a provider key.
-        $providers = [
-            ['sms', 'twilio', ['account_sid' => 'TWILIO_ACCOUNT_SID', 'auth_token' => 'TWILIO_AUTH_TOKEN', 'from' => 'TWILIO_FROM']],
-            ['sms', 'vonage', ['api_key' => 'VONAGE_API_KEY', 'api_secret' => 'VONAGE_API_SECRET', 'from' => 'VONAGE_FROM']],
-            ['push', 'fcm', ['credentials' => 'FCM_CREDENTIALS']],
-            ['push', 'apns', ['team_id' => 'APNS_TEAM_ID', 'key_id' => 'APNS_KEY_ID', 'topic' => 'APNS_TOPIC', 'private_key' => 'APNS_PRIVATE_KEY']],
-        ];
+        // Supply the standard environment variables for null credential placeholders.
         $notifications = $data['notifications'] ?? null;
         if (!is_array($notifications)) {
             return new MlcConfig($data);
         }
 
-        foreach ($providers as [$channel, $provider, $fields]) {
+        foreach (self::NOTIFICATION_ENV_FIELDS as [$channel, $provider, $fields]) {
             $channelConfig = $notifications[$channel] ?? null;
             if (!is_array($channelConfig) || !is_array($providerConfig = $channelConfig[$provider] ?? null)) {
                 continue;
