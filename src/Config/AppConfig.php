@@ -27,6 +27,7 @@ use MonkeysLegion\Config\Providers\RoutingProvider;
 use MonkeysLegion\Config\Providers\ScheduleProvider;
 use MonkeysLegion\Config\Providers\SearchProvider;
 use MonkeysLegion\Config\Providers\ServiceProviderInterface;
+use MonkeysLegion\Config\Providers\SerializerProvider;
 use MonkeysLegion\Config\Providers\SessionProvider;
 use MonkeysLegion\Config\Providers\SocketsProvider;
 use MonkeysLegion\Config\Providers\TelemetryProvider;
@@ -58,6 +59,7 @@ final class AppConfig
         CacheProvider::class,
         DatabaseProvider::class,
         ValidationProvider::class,
+        SerializerProvider::class,
         I18nProvider::class,
         QueueProvider::class,
         MailProvider::class,

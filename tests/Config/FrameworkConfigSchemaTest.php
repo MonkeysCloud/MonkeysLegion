@@ -142,6 +142,10 @@ final class FrameworkConfigSchemaTest extends TestCase
         yield 'session cookie' => [['session' => ['cookie' => ['sameSite' => 'Lax']]], '/session/cookie/sameSite'];
         yield 'PHP logging' => [['logging' => ['php_errors' => ['dispaly' => 'stderr']]], '/logging/php_errors/dispaly'];
         yield 'middleware settings' => [['middleware' => ['aliasses' => []]], '/middleware/aliasses'];
+        yield 'SQS store' => [['queue' => ['stores' => ['sqs' => ['wait_seconds' => 1]]]], '/queue/stores/sqs/wait_seconds'];
+        yield 'SMS settings' => [['notifications' => ['sms' => ['twilio' => ['token' => '']]]], '/notifications/sms/twilio/token'];
+        yield 'push settings' => [['notifications' => ['push' => ['apns' => ['sand_box' => true]]]], '/notifications/push/apns/sand_box'];
+        yield 'CSV settings' => [['serializer' => ['csv' => ['escape_formula' => true]]], '/serializer/csv/escape_formula'];
         yield 'built-in store' => [['queue' => ['stores' => ['redis' => ['passwrod' => '']]]], '/queue/stores/redis/passwrod'];
         yield 'built-in connection' => [
             ['database' => ['connections' => ['mysql' => ['hst' => 'localhost']]]],

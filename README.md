@@ -75,7 +75,9 @@
 | `monkeyslegion-template` | ^2.0 | Template engine with caching and layouts |
 | `monkeyslegion-events` | ^2.0 | PSR-14 event dispatcher |
 | `monkeyslegion-logger` | ^2.0 | PSR-3 logger with rotating file handlers |
-| `monkeyslegion-queue` | ^1.2 | Queue factory, workers, and job dispatching |
+| `monkeyslegion-queue` | ^2.3 | Queue factory, workers, and optional Amazon SQS |
+| `monkeyslegion-notifications` | ^1.2 | Mail, database, and opt-in SMS and push |
+| `monkeyslegion-serializer` | ^1.2 | Injectable JSON, XML, and CSV serializer |
 | `monkeyslegion-schedule` | ^1.1 | Task scheduling with cron expressions |
 | `monkeyslegion-mail` | ^1.1 | SMTP and API-based email |
 | `monkeyslegion-i18n` | ^2.1 | Internationalization and locale management |

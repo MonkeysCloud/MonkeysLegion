@@ -438,6 +438,22 @@ final class FrameworkConfigSchema
                 'slack' => $object(['webhook_url' => $optionalText]),
                 'teams' => $object(['webhook_url' => $optionalText]),
                 'database' => $object(['table' => $text]),
+                'sms' => $object([
+                    'driver' => Field::string(['twilio', 'vonage']),
+                    'twilio' => $object(['account_sid' => $optionalText, 'auth_token' => $optionalText, 'from' => $optionalText]),
+                    'vonage' => $object(['api_key' => $optionalText, 'api_secret' => $optionalText, 'from' => $optionalText]),
+                ]),
+                'push' => $object([
+                    'default' => Field::string(['fcm', 'apns']),
+                    'fcm' => $object(['credentials' => $optionalText]),
+                    'apns' => $object([
+                        'team_id' => $optionalText,
+                        'key_id' => $optionalText,
+                        'topic' => $optionalText,
+                        'private_key' => $optionalText,
+                        'sandbox' => $flag,
+                    ]),
+                ]),
             ]),
             'openapi' => $object([
                 'enabled' => $flag,
@@ -469,6 +485,15 @@ final class FrameworkConfigSchema
                 'stores' => $map([
                     'redis' => $object($redis),
                     'database' => $object(['table' => $text, 'failed_table' => $text]),
+                    'sqs' => $object([
+                        'region' => $optionalText,
+                        'endpoint' => $optionalText,
+                        'url_prefix' => $optionalText,
+                        'wait_time' => Field::integer(min: 0, max: 20),
+                        'key' => $optionalText,
+                        'secret' => $optionalText,
+                        'token' => $optionalText,
+                    ]),
                     'null' => $object([]),
                 ]),
                 'routing' => $map(),
@@ -561,6 +586,12 @@ final class FrameworkConfigSchema
                     'x' => $object($oauth),
                     'microsoft' => $object([...$oauth, 'tenant' => $text]),
                 ]),
+            ]),
+            'serializer' => $object([
+                'naming_strategy' => Field::string(['identity', 'snake_case', 'camelCase', 'kebab-case']),
+                'json' => $object(['pretty_print' => $flag]),
+                'xml' => $object(['root_tag' => $text]),
+                'csv' => $object(['delimiter' => $text, 'bom' => $flag, 'escape_formulas' => $flag]),
             ]),
             'session' => $object([
                 'driver' => $text,
