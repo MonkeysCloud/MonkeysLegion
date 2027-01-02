@@ -17,6 +17,8 @@
 - Drain trusted queue and scheduler work before switching all producers and consumers to signed records. Do not migrate records from compromised storage. If a signing key may have been exposed, rotate it deliberately and plan for data encrypted with the old key before rotating `APP_KEY`.
 - Set explicit CORS origins and trusted reverse proxies. Configure those proxies to append their peer to `X-Forwarded-For`; other forwarding headers are no longer consulted by the framework HTTP resolver.
 
+[Agent instructions](AGENTS.md) · [Versioned application docs](https://monkeyscloud.github.io/MonkeysLegion-Skeleton/llms.txt)
+
 ## 🚀 What's New in v2.0
 
 - **PHP 8.4 Property Hooks** — Native getters/setters via property hooks across all packages
