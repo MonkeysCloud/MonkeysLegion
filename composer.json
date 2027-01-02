@@ -25,7 +25,7 @@
         "monkeyscloud/monkeyslegion-i18n": "^2.1",
         "monkeyscloud/monkeyslegion-inertia": "^1.0",
         "monkeyscloud/monkeyslegion-logger": "^2.0",
-        "monkeyscloud/monkeyslegion-mail": "^2.0",
+        "monkeyscloud/monkeyslegion-mail": "^2.0.3",
         "monkeyscloud/monkeyslegion-markdown": "^1.0",
         "monkeyscloud/monkeyslegion-migration": "^2.0",
         "monkeyscloud/monkeyslegion-mlc": "^3.3.2",
